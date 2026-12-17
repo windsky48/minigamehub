@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffbc57">
+  <title>彩色配对 · 记忆翻牌</title>
+  <style>
+    *{box-sizing:border-box}html,body{min-height:100%;margin:0}body{display:grid;place-items:center;padding:16px;color:#28183a;background:#ffbc57;font:500 16px/1.5 system-ui,sans-serif}
+    main{width:min(100%,560px);text-align:center}h1{margin:0;font-size:clamp(1.25rem,4vw,1.8rem)}p{margin:6px 0;color:#4e355b}
+    #board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,2vw,12px);margin:16px auto;max-width:450px}
+    .card{aspect-ratio:1;border:3px solid #28183a;border-radius:14px;background:#683eda;color:#dcff78;font-size:clamp(1.7rem,9vw,3.3rem);font-weight:800;cursor:pointer;box-shadow:0 4px 0 #28183a;transition:transform .16s,background .16s}
+    .card:hover{transform:translateY(-2px)}.card:focus-visible,#restart:focus-visible{outline:3px solid white;outline-offset:3px}.card[aria-pressed=true],.card.matched{background:#fff9e9;color:#28183a}.card.matched{cursor:default;box-shadow:0 2px 0 #928178}
+    #restart{border:0;border-radius:999px;padding:10px 22px;background:#28183a;color:white;font:inherit;font-weight:750;cursor:pointer}
+  </style>
+</head>
+<body>
+<main>
+<h1>🌼 彩色配对</h1><p>翻开两张卡片，找出全部 6 对图案。</p>
+<div id="board" aria-label="记忆配对棋盘"></div>
+<p id="status" aria-live="polite">配对 0 / 6　步数 0</p>
+<button id="restart" type="button">重新洗牌</button>
+</main>
+<script>
+(()=>{
+ let mismatchTimer=0;const faces=['🌙','🚀','🍓','🐸','🎵','⭐'];const board=document.getElementById('board');const status=document.getElementById('status');let open=[],matched=new Set(),moves=0,locked=false;
+ function start(){const deck=[...faces,...faces].map((face,index)=>({face,id:index})).sort(()=>Math.random()-.5);board.replaceChildren();open=[];matched=new Set();moves=0;locked=false;if(mismatchTimer)clearTimeout(mismatchTimer);status.textContent='配对 0 / 6　步数 0';
+  for(const item of deck){const b=document.createElement('button');b.type='button';b.className='card';b.textContent='?';b.setAttribute('aria-label','隐藏图案');b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>flip(b,item));board.append(b);}}
+ function flip(button,item){if(locked||matched.has(item.face)||open.some(entry=>entry.item.id===item.id))return;button.textContent=item.face;button.setAttribute('aria-label',item.face);button.setAttribute('aria-pressed','true');open.push({button,item});if(open.length!==2)return;moves++;
+  if(open[0].item.face===open[1].item.face){matched.add(item.face);for(const entry of open)entry.button.classList.add('matched');open=[];update();return;}
+  locked=true;const pair=open;open=[];update();mismatchTimer=setTimeout(()=>{for(const entry of pair){entry.button.textContent='?';entry.button.setAttribute('aria-label','隐藏图案');entry.button.setAttribute('aria-pressed','false');}locked=false;},800);
+ }
+ function update(){status.textContent=matched.size===faces.length?`太棒了！你用了 ${moves} 步完成配对。`:`配对 ${matched.size} / ${faces.length}　步数 ${moves}`;}
+ document.getElementById('restart').addEventListener('click',start);start();
+})();
+</script>
+</body>
+</html>

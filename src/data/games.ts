@@ -1,0 +1,54 @@
+export type GameMeta = Readonly<{
+  slug: string;
+  title: string;
+  description: string;
+  cover: string;
+  tags: readonly string[];
+  author: string;
+  createdAt: string; // YYYY-MM-DD
+  status: "draft" | "published";
+}>;
+
+// slug 与 public/games 下的目录名一致，且必须唯一。
+export const games: readonly GameMeta[] = [
+  {
+    slug: "star-dodge",
+    title: "星际闪避",
+    description: "驾驶飞船穿过陨石带，尽可能长时间地生存。",
+    cover: "/games/star-dodge/cover.webp",
+    tags: ["街机", "反应"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-17",
+    status: "published",
+  },
+  {
+    slug: "color-pairs",
+    title: "彩色配对",
+    description: "翻开卡片，用尽可能少的步数找出所有相同图案。",
+    cover: "/games/color-pairs/cover.webp",
+    tags: ["益智", "记忆"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-16",
+    status: "published",
+  },
+  {
+    slug: "slot-machine",
+    title: "星光老虎机",
+    description: "点击摇杆或按空格键转动滚轮，凑齐三个相同图案赢取虚拟金币。",
+    cover: "/games/slot-machine/cover.webp",
+    tags: ["街机", "运气"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-17",
+    status: "published",
+  },
+  {
+    slug: "beat-hop",
+    title: "节拍跳跃",
+    description: "跟随节拍起跳，跨过沿途的障碍。",
+    cover: "/games/beat-hop/cover.webp",
+    tags: ["反应", "音乐"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-15",
+    status: "draft",
+  },
+];

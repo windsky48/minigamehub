@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf9f4;
+  --color-ink: #201d31;
+  --color-grape: #5936cb;
+  --color-lime-pop: #dcff78;
+  --font-sans: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+}

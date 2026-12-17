@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星光老虎机 · MiniGameHub</title>
+  <link rel="stylesheet" href="./arcade.css">
+</head>
+<body>
+  <!-- 所有尺寸共用同一套矢量图标，避免不同设备上的 Emoji 外观差异。 -->
+  <svg width="0" height="0" class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff7772"/><stop offset=".42" stop-color="#ff3549"/><stop offset="1" stop-color="#bb0846"/></linearGradient>
+      <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#fff789"/><stop offset=".5" stop-color="#ffce20"/><stop offset="1" stop-color="#ff7b16"/></linearGradient>
+      <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#b3ffff"/><stop offset=".42" stop-color="#26e7ff"/><stop offset="1" stop-color="#1478f6"/></linearGradient>
+      <g id="cherry" stroke="#421634" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M25 57Q36 42 47 34T64 8Q59 29 72 58" stroke-width="7" fill="none"/>
+        <path d="M25 57Q36 42 47 34T64 8Q59 29 72 58" stroke-width="3" stroke="#61c64f" fill="none"/>
+        <path d="M59 17Q36 -1 13 20Q29 41 59 17Z" fill="#22ba6e"/><path d="M22 19Q34 14 45 17" fill="none" stroke="#a1ff85"/>
+        <path d="M28 47C4 38 -4 78 24 84C50 90 62 43 28 47Z" fill="url(#red)"/>
+        <path d="M69 54C47 43 35 83 61 92C91 102 108 49 69 54Z" fill="url(#red)"/>
+        <path d="M15 60q1-6 8-7m32 16q1-7 8-8" fill="none" stroke="#fff7dc" stroke-width="6"/>
+        <path d="M24 78q10 4 16-6m21 14q11 5 20-7" stroke="#ff5c80" fill="none"/>
+      </g>
+      <g id="lemon" stroke="#54233a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M68 31Q35 34 34 6Q68 3 68 31Z" fill="#27bf73"/><path d="M43 12l14 10" stroke="#c4ff69"/>
+        <path d="M13 68C9 44 36 20 68 24Q77 13 85 20Q93 24 88 34C99 62 63 91 33 84Q27 95 17 90Q7 85 13 68Z" fill="url(#gold)"/>
+        <path d="M17 68C16 45 45 23 68 28Q77 19 82 23Q93 47 59 69Q33 86 17 68" fill="#ffe726" stroke="none"/>
+        <path d="M27 54Q33 42 48 37" fill="none" stroke="#ffffbe" stroke-width="8"/>
+        <path d="M62 67l1-1m9-6v-1m-11-2v-1" stroke="#e8920e"/>
+      </g>
+      <g id="bell" stroke="#552037" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" transform="rotate(12 50 50)">
+        <circle cx="50" cy="14" r="9" fill="url(#gold)"/><circle cx="50" cy="80" r="13" fill="#fb7834"/>
+        <path d="M10 74C31 56 8 18 50 16C92 18 69 56 90 74Z" fill="url(#gold)"/>
+        <path d="M55 21Q70 28 62 64H79Q76 23 55 21" stroke="none" fill="#e78711"/>
+        <path d="M33 48Q33 29 45 27" stroke="#fff8b5" stroke-width="7" fill="none"/>
+        <path d="M23 60H77" stroke="#92421d"/><rect x="8" y="67" width="84" height="14" rx="7" fill="url(#gold)"/>
+        <path d="M17 72H49" stroke="#fff9bf"/>
+      </g>
+      <g id="star" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M50 5L65 33L97 38L74 61L79 93L50 78L21 93L26 61L3 38L35 33Z" fill="url(#gold)" stroke="#562037" stroke-width="5"/>
+        <path d="M50 16V55L14 41L39 38Z" fill="#fff694"/><path d="M50 55L86 41L69 59L73 83Z" fill="#f78518"/>
+        <path d="M50 55L27 83L50 72Z" fill="#fff050"/><path d="M45 30L40 39L28 41" stroke="#fff" stroke-width="5" fill="none"/>
+      </g>
+      <g id="gem" stroke="#252451" stroke-width="4" stroke-linejoin="round">
+        <path d="M5 38L23 14H77L95 38L50 91Z" fill="url(#blue)"/>
+        <path d="M6 38H94L50 89Z" fill="#1178ea" stroke="none"/><path d="M29 38L50 15L71 38L50 88Z" fill="#79ffff" stroke="none"/>
+        <path d="M30 38H70L50 88Z" fill="#27c2fa" stroke="none"/><path d="M29 38L50 15L71 38L50 88ZM6 38H94M23 15L29 38M77 15L71 38" stroke="#135baf" stroke-width="3" fill="none"/>
+        <path d="M5 38L23 14H77L95 38L50 91Z" fill="none"/><path d="M14 34L25 20H39L26 25Z" fill="white" stroke="none"/>
+        <path d="M69 20L72 31L83 34L72 37L69 48L66 37L55 34L66 31Z" stroke="none" fill="#fff"/>
+      </g>
+    </defs>
+  </svg>
+  <main class="stage" aria-labelledby="title">
+    <div class="machine">
+      <button type="button" id="lever" tabindex="-1" aria-label="点击摇杆旋转"><span></span></button>
+      <header>
+        <div class="crown" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#star"/></svg></div>
+        <div class="sign">
+          <h1 id="title">星光老虎机</h1>
+          <p lang="en">STARLIGHT SLOTS</p>
+        </div>
+      </header>
+      <div class="case">
+        <div class="marquee">
+          <div class="reels" id="reels" role="img" aria-label="当前转轮：樱桃、柠檬、铃铛">
+            <div class="reel" aria-hidden="true"><div class="track"></div></div>
+            <div class="reel" aria-hidden="true"><div class="track"></div></div>
+            <div class="reel" aria-hidden="true"><div class="track"></div></div>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt>金币</dt><dd id="balance">100</dd></div>
+          <div><dt>每次消耗</dt><dd id="bet">1</dd></div>
+          <div><dt>本次获得</dt><dd id="payout">0</dd></div>
+        </dl>
+        <div class="deck">
+          <i></i>
+          <button id="spin" type="button" aria-keyshortcuts="Space">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14A11 11 0 0 1 24 8L27 12M27 4V12H19M27 18A11 11 0 0 1 8 24L5 20M5 28V20H13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6"/></svg>旋转
+          </button>
+          <button id="restart" type="button" hidden>重新开始</button>
+          <i></i>
+        </div>
+      </div>
+    </div>
+    <p id="status" role="status">点击旋转，或按空格键</p>
+    <section class="paytable" aria-labelledby="paytable-title">
+      <h2 id="paytable-title">三连奖励</h2>
+      <ul></ul>
+      <p>任意两枚相同 +1　·　三枚各不相同 +0</p>
+    </section>
+  </main>
+  <script src="./game.js"></script>
+</body>
+</html>
