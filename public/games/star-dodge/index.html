@@ -1,76 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17153f">
-  <title>星际闪避 · 点击小游戏</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body { min-height: 100%; margin: 0; }
-    body { display: grid; place-items: center; padding: 14px; color: #fffbea; background: #17153f; font: 500 16px/1.5 system-ui, sans-serif; }
-    main { width: min(100%, 760px); text-align: center; }
-    h1 { margin: 0; font-size: clamp(1.2rem,4vw,1.7rem); }
-    p { margin: 5px 0 10px; color: #c9c4f3; }
-    canvas { display: block; width: 100%; aspect-ratio: 8/5; border: 2px solid #8274d9; border-radius: 16px; background: #201d59; touch-action: manipulation; cursor: crosshair; }
-    button { margin-top: 12px; border: 0; border-radius: 999px; padding: 10px 24px; color: #201d31; background: #dcff78; font: inherit; font-weight: 750; cursor: pointer; }
-    button:focus-visible, canvas:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  </style>
-</head>
-<body>
-<main>
-  <h1>🚀 星际闪避</h1>
-  <p>点击陨石击碎它们！拖动飞船躲避，碰撞 3 次游戏结束。</p>
-  <canvas id="game" width="800" height="500" tabindex="0" role="application" aria-label="点击陨石，并拖动飞船闪避"></canvas>
-  <p id="status" aria-live="polite">准备好了，点击陨石得分！</p>
-  <button id="restart" type="button">重新开始</button>
-</main>
-<script>
-(() => {
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const status = document.getElementById('status');
-  const rocks = [];
-  let score = 0, hits = 0, frame = 0, running = true, rafId = 0;
-  const ship = { x: 400, y: 398, r: 21 };
-  const stars = Array.from({length: 90}, (_, i) => ({x:(i*193+31)%800,y:(i*i*17+43)%500,r:i%3===0?2:1}));
-  function spawn() {
-    const r = 17 + Math.random()*16;
-    rocks.push({x:r+Math.random()*(800-2*r),y:-r,r,v:1.6+Math.random()*1.2,phase:Math.random()*6});
-  }
-  function draw() {
-    ctx.fillStyle='#201d59'; ctx.fillRect(0,0,800,500);
-    ctx.fillStyle='#ffffff';
-    for (const s of stars) {ctx.globalAlpha=.48+(s.y%3)*.14;ctx.beginPath();ctx.arc(s.x,s.y, s.r,0,Math.PI*2);ctx.fill();}
-    ctx.globalAlpha=1;
-    for (const rock of rocks) {
-      rock.phase += .015;
-      ctx.save();ctx.translate(rock.x+Math.sin(rock.phase)*5,rock.y);ctx.rotate(rock.phase*.8);
-      ctx.fillStyle='#a28ce5';ctx.strokeStyle='#17153f';ctx.lineWidth=5;ctx.beginPath();
-      for(let i=0;i<9;i++){const a=i*Math.PI*2/9, r=rock.r*(i%2?.78:1);const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-    }
-    ctx.save();ctx.translate(ship.x,ship.y);
-    ctx.fillStyle='#ff7956';ctx.beginPath();ctx.moveTo(-9,14);ctx.lineTo(0,31+Math.random()*5);ctx.lineTo(9,14);ctx.fill();
-    ctx.fillStyle='#fffbea';ctx.strokeStyle='#17153f';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-25);ctx.quadraticCurveTo(24,-4,14,18);ctx.lineTo(-14,18);ctx.quadraticCurveTo(-24,-4,0,-25);ctx.fill();ctx.stroke();
-    ctx.fillStyle='#62e6ff';ctx.beginPath();ctx.arc(0,2,7,0,Math.PI*2);ctx.fill();ctx.restore();
-    ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('得分 '+score+'　护盾 '+(3-hits),22,38);
-  }
-  function tick() {
-    if(!running)return;
-    frame++;if(frame%62===1)spawn();
-    for(let i=rocks.length-1;i>=0;i--){const rock=rocks[i];rock.y+=rock.v;
-      if(Math.hypot(rock.x-ship.x,rock.y-ship.y)<rock.r+ship.r){rocks.splice(i,1);hits++;if(hits>=3){running=false;status.textContent=`游戏结束，得分 ${score} 分。按重新开始再玩一局。`;}}
-      else if(rock.y-rock.r>500){rocks.splice(i,1);score++;}
-    }
-    draw();if(running)rafId=requestAnimationFrame(tick);
-  }
-  function point(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*800/rect.width,y:(event.clientY-rect.top)*500/rect.height};}
-  canvas.addEventListener('pointerdown',event=>{if(!running)return;canvas.setPointerCapture(event.pointerId);const p=point(event);let hit=-1;for(let i=rocks.length-1;i>=0;i--)if(Math.hypot(rocks[i].x-p.x,rocks[i].y-p.y)<rocks[i].r+12){hit=i;break;}if(hit>=0){rocks.splice(hit,1);score++;}else ship.x=Math.max(25,Math.min(775,p.x));draw();});
-  canvas.addEventListener('pointermove',event=>{if(event.buttons){ship.x=Math.max(25,Math.min(775,point(event).x));draw();}});
-  document.getElementById('restart').addEventListener('click',()=>{cancelAnimationFrame(rafId);score=0;hits=0;frame=0;rocks.length=0;ship.x=400;running=true;status.textContent='准备好了，点击陨石得分！';tick();});
-  tick();
-})();
-</script>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>星际闪避 · 深空战役</title>
+<style>
+:root{--cyan:#63e6ff;--violet:#9d7bff;--pink:#ff6b9a;--bg:#050817;--panel:#0b1230}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -20%,#1d2d68,#050817 65%);color:#eaf7ff;font:14px system-ui,"Microsoft YaHei",sans-serif;display:grid;place-items:center;padding:12px}main{width:min(100%,980px)}header{display:flex;justify-content:space-between;align-items:end;margin:0 0 10px}h1{margin:0;font-size:clamp(20px,4vw,30px);letter-spacing:.12em;color:var(--cyan)}.sub{color:#899cc8}.hud{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.stat{background:#0b1230cc;border:1px solid #2a427b;border-radius:10px;padding:8px 12px;min-width:110px}.stat b{display:block;color:#fff;font-size:16px}.stat small{color:#8ea4d5}canvas{width:min(100%, max(560px, (100dvh - 170px)*1.7778));max-width:100%;margin:auto;aspect-ratio:16/9;display:block;border:1px solid #2c4a94;border-radius:14px;background:#050817;box-shadow:0 0 35px #244cc033;touch-action:none}.help{color:#8ea4d5;text-align:center;margin:8px}.overlay{position:fixed;inset:0;background:#020512bb;display:grid;place-items:center;padding:18px;z-index:4}.card{width:min(720px,100%);background:linear-gradient(145deg,#101b45,#090e25);border:1px solid #4465bd;border-radius:18px;max-height:90vh;overflow:auto;padding:24px;box-shadow:0 16px 60px #0009}.card h2{margin:0 0 8px;color:var(--cyan)}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.choice{background:#121f4b;border:1px solid #385db2;border-radius:12px;color:white;padding:15px;text-align:left;cursor:pointer}.choice:hover{border-color:var(--cyan);transform:translateY(-2px)}button{border:0;border-radius:999px;background:var(--cyan);color:#031020;font-weight:800;padding:10px 18px;cursor:pointer}.items{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.item{padding:9px;border-radius:10px;background:#111d42;border:1px solid #2a427b}.item b{color:#fff}.item span{color:#9cb4e8;font-size:12px}@media(max-width:620px){.choices{grid-template-columns:1fr}.stat{min-width:90px;padding:6px 8px}}
+body{background:radial-gradient(ellipse at 25% 30%,#172a54,transparent 60%),#050819}
+.stat{flex:auto}.stat:last-child{flex:2}button{font:inherit;font-weight:bold}
+.card{text-align:center;width:min(600px,100%);background:linear-gradient(130deg,#152955f5,#080e28fa);border-top:2px solid #65eaff}
+.card p{line-height:1.75;color:#c3d6f5}.card button{margin:4px}.choice{margin:0!important;line-height:1.75}.choice span{font-weight:400;color:#bcd2fd;font-size:13px}
+.ghost{background:transparent;color:#a8bde2;border:1px solid #5671a0}
+.emblem{display:inline-grid;place-items:center;width:76px;height:76px;border:2px solid;border-radius:26px;font:bold 46px system-ui;box-shadow:0 0 36px -10px currentColor,inset 0 0 30px -15px currentColor;margin:16px}
+.sub,small{letter-spacing:1px}#restart{background:#142649;color:#bdeaff;border:1px solid #385796}
+@media(max-width:620px){header .sub{display:none}.hud{display:grid;grid-template-columns:repeat(3,1fr)}.stat:last-child{grid-column:1/-1}.card{padding:14px}}
+</style></head><body><main><header><div><h1>✦ 星际闪避</h1><div class="sub">深空战役 / METEOR FRONT</div></div><button id="restart">重新开始</button></header><div class="hud"><div class="stat"><small>关卡</small><b id="level">1</b></div><div class="stat"><small>飞船生命</small><b id="hp">1 / 1</b></div><div class="stat"><small>陨石剩余</small><b id="count">0</b></div><div class="stat"><small>增益</small><b id="buff">—</b></div></div><canvas id="game" width="960" height="540" tabindex="0"></canvas><div class="help">WASD / 方向键移动 · 自动射击 · 无盾撞击扣 1 点生命 · 拖动也可移动</div></main><div id="overlay" class="overlay"></div>
+<script src="game.js"></script></body></html>

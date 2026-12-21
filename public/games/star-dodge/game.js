@@ -1,0 +1,304 @@
+"use strict";
+const el=id=>document.getElementById(id), canvas=el('game'), ctx=canvas.getContext('2d');
+const W=960,H=540, rand=Math.random, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const items=[
+ ['护盾','免疫一次陨石撞击，随后护盾消失。','◈','#61eaff'],
+ ['离子狂潮','20 秒内攻速变为 4 倍。','ϟ','#ffe277'],
+ ['离子扩散场','15 秒内子弹散布范围扩大 50%。','✣','#ba93ff'],
+ ['驱动核心','本局最大生命 +1，当前生命不变。','⬢','#ff9861'],
+ ['星核再生剂','回复 1 点生命，满血时无效。','✚','#63ffbb'],
+ ['离子炮过载器','15 秒内子弹伤害变为 3 倍。','◎','#ff6797'],
+ ['幸运徽章','常规补给刷新概率相对提升 10%，最高 80%。','✦','#ffd456']
+];
+const seen=new Set(), keys=new Set();
+let s,playing=false,target,last=0;
+function modal(title,body,actions,choices=false){
+ playing=false;target=null;keys.clear();
+ const box=el('overlay');
+ box.style.display='grid';
+ box.innerHTML='<section role="dialog" class="card"><h2>'+title+'</h2>'+body+
+ '<div class="'+(choices?'choices':'')+'">'+actions.map(([label],i)=>
+ '<button class="'+(choices?'choice':i?'ghost':'')+'">'+label+'</button>').join('')+'</div></section>';
+ box.querySelectorAll('button').forEach((button,i)=>button.onclick=actions[i][1]);
+ box.querySelector('button').focus();
+}
+function resume(){
+ el('overlay').style.display='none';playing=true;canvas.focus({preventScroll:true});
+}
+function info(i){
+ const [name,desc,icon,color]=items[i];
+ return '<div class="emblem" style="color:'+color+'">'+icon+'</div><h2>'+name+'</h2><p>'+desc+'</p>';
+}
+function tutorial(i=0){
+ modal('星际闪避　/　补给指南 0'+(i+1)+' · 07',
+ '<p>WASD、方向键或拖动移动 · 自动射击<br>击碎或避开全部陨石即可升级，每五关陨石生命翻倍。</p>'+info(i),
+ [[i===6?'开始作战':'下一件',()=>i===6?resume():tutorial(i+1)],['跳过教程',resume]]);
+}
+function reset(guide=false){
+ s={level:0,hp:1,max:1,shield:false,autoShield:false,damage:30,ms:300,width:1,
+ rate:.25,timers:Array(7).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
+ stage();
+ if(guide)tutorial();
+}
+function stage(){
+ s.level++;
+ s.x=W/2;s.y=H-62;s.bank=0;s.hit=0;s.cool=0;
+ s.shield ||= s.autoShield;
+ s.total=Math.min(100,10+(s.level-1)*8+Math.floor(rand()*11));
+ s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;
+ resume();
+}
+function rock(){
+ const hp=(2+Math.floor(rand()*19))*(s.level%5?10:20);
+ return {hp,max:hp,r:14+Math.sqrt(hp)*1.2,x:40+rand()*880,y:-40,
+ vx:(rand()<.5?-1:1)*W*(.03+rand()*.02),vy:72+rand()*50,
+ angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)};
+}
+function interval(ms=s.ms,fury=s.timers[1]){
+ return ms/(fury?4:1);
+}
+function speed(value,yes,no){
+ if(value>50)return yes();
+ modal('攻速过高可能导致卡顿，是否继续？','<p>确认后启用高速射击。</p>',[['继续',yes],['取消',no]]);
+}
+function lucky(){s.rate=Math.min(.8,s.rate*1.1)}
+function expand(){s.max++;s.hp++}
+function complete(){
+ const badge=s.level%5===0&&rand()<.25;
+ if(badge)s.drops.push({i:6,x:W/2,y:100});
+ const pool=[
+ ['生命扩容','最大生命 +1，回复 1 点',expand],
+ ['武器校准','基础伤害 +10',()=>s.damage+=10],
+ ['脉冲加速','基础间隔 −0.02 秒',()=>s.ms-=20],
+ ['散布阵列','子弹散布 +10%',()=>s.width+=.1],
+ ['护盾协议','每关开始获得一层护盾',()=>s.autoShield=true],
+ ['补给协议','刷新概率相对 +10%，最高 80%',lucky]
+ ].filter((_,i)=>!(i===4&&s.autoShield||i===5&&s.rate>=.8));
+ const options=Array.from({length:3},()=>pool.splice(Math.floor(rand()*pool.length),1)[0]);
+ function choose(){
+  modal('第 '+s.level+' 关完成','<p>击碎 '+s.kills+' / '+s.total+'　·　本局永久升级，选择一项'+
+   (badge?'<br>✦ 幸运徽章已出现，下一关在中央拾取。':'')+'</p>',
+   options.map(([name,desc,apply])=>['<b>'+name+'</b><br><span>'+desc+'</span>',()=>{
+    const accept=()=>{apply();stage()};
+    if(name==='脉冲加速')speed(interval(s.ms-20),accept,choose);
+    else accept();
+   }]),true);
+ }
+ choose();
+}
+function pickup(i){
+ function accept(){
+  if(i===0)s.shield=true;
+  if(i===1||i===2||i===5)s.timers[i]=i===1?20:15;
+  if(i===3)s.max++;
+  if(i===4)s.hp=Math.min(s.max,s.hp+1);
+  if(i===6)lucky();
+  burst(s.x,s.y,items[i][3],26);
+  if(seen.has(i))return resume();
+  seen.add(i);
+  modal('首次拾取',info(i),[['继续作战',resume]]);
+ }
+ if(i===1)speed(interval(s.ms,true),accept,resume);
+ else accept();
+}
+function supply(){
+ // 所有权重乘相同系数后，归一化占比不变。
+ const p=rand()*100;
+ return [0,1,2,5,3,4][[16,40,64,84,92,100].findIndex(n=>p<n)];
+}
+function fire(dt){
+ s.cool-=dt*1000;
+ const period=interval();
+ // 非正间隔表示连续开火，每次模拟更新都发射。
+ while(s.cool<=1e-8){
+  const a=(rand()-.5)*.12*s.width*(s.timers[2]?1.5:1);
+  s.shots.push({x:s.x,y:s.y-22,vx:600*Math.sin(a),vy:600*Math.cos(a),
+   damage:s.damage*(s.timers[5]?3:1),color:s.timers[5]?'#ff648b':s.timers[2]?'#c996ff':'#75faff'});
+  if(period<=0){s.cool=0;break}
+  s.cool+=period;
+ }
+}
+function move(dt){
+ const held=(a,b)=>Number(keys.has(a)||keys.has(b));
+ let dx=held('d','arrowright')-held('a','arrowleft'),dy=held('s','arrowdown')-held('w','arrowup');
+ if(target){dx=target.x-s.x;dy=target.y-s.y}
+ const step=target?Math.min(1,380*dt/Math.max(.001,Math.hypot(dx,dy))):320*dt/Math.max(1,Math.hypot(dx,dy));
+ s.bank+=(clamp(dx,-1,1)*.22-s.bank)*dt*10;
+ s.x=clamp(s.x+dx*step,24,W-24);s.y=clamp(s.y+dy*step,27,H-25);
+}
+function step(dt){
+ s.time+=dt;move(dt);
+ s.fx=s.fx.filter(f=>{f.x+=f.dx*dt;f.y+=f.dy*dt;return (f.life-=dt)>0});
+ s.timers=s.timers.map(t=>Math.max(0,t-dt));
+ s.spawn-=dt;
+ if(s.pending&&s.spawn<=0){s.rocks.push(rock());s.pending--;s.spawn+=Math.max(.21,.68-s.level*.035)}
+ s.supply+=dt;
+ if(s.supply>=3-1e-9){
+  s.supply-=3;
+  if(rand()<s.rate)s.drops.push({i:supply(),x:30+rand()*900,y:18});
+ }
+ fire(dt);
+ for(const r of s.rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.angle+=dt*r.vx/40}
+ s.shots=s.shots.filter(b=>{
+  b.x+=b.vx*dt;b.y-=b.vy*dt;
+  const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+3);
+  if(!r)return b.y>0&&b.x>0&&b.x<W;
+  r.hp-=b.damage;
+  burst(b.x,b.y,b.color,5);
+  if(r.hp<=0){s.kills++;burst(r.x,r.y,'#ffbb79',18)}
+  return false;
+ });
+ s.rocks=s.rocks.filter(r=>r.hp>0&&r.y-r.r<H&&r.x+r.r>0&&r.x-r.r<W);
+ for(let j=s.drops.length-1;j>=0;j--){
+  const d=s.drops[j];d.y+=58*dt;
+  if(d.y>H+18)s.drops.splice(j,1);
+  else if(Math.hypot(d.x-s.x,d.y-s.y)<35){
+   s.drops.splice(j,1);pickup(d.i);if(!playing)return;
+  }
+ }
+ for(const r of s.rocks){
+  if(r.contact||Math.hypot(r.x-s.x,r.y-s.y)>r.r+16)continue;
+  r.contact=true;s.hit=s.time+.36;
+  burst(s.x,s.y,s.shield?'#76ffff':'#ff6745',24);
+  if(s.shield)s.shield=false;
+  else if(--s.hp===0)return modal('飞船损毁','<p>第 '+s.level+' 关 · 本关击碎 '+s.kills+' 颗陨石<br>重开将清空本局升级和道具。</p>',[['从第 1 关重开',()=>reset()]]);
+ }
+ if(!s.pending&&!s.rocks.length)complete();
+}
+
+// Cache the nebula and planet independently of the moving star layers.
+const sky=document.createElement('canvas');
+sky.width=W;sky.height=H;
+const bg=sky.getContext('2d');
+function haze(x,y,r,color){
+ const g=bg.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,color);g.addColorStop(1,'transparent');
+ bg.fillStyle=g;bg.fillRect(0,0,W,H);
+}
+bg.fillStyle='#05091b';bg.fillRect(0,0,W,H);
+for(let i=0;i<140;i++){
+ const x=rand()*W;
+ haze(x,480-x*.45+rand()*150-75,50+rand()*190,x>500?'#8841fa18':'#106ddd19');
+}
+haze(806,145,220,'#58caff77');
+const planet=bg.createRadialGradient(850,195,20,806,145,123);
+['#0b1028','#111735','#273566','#73bfff'].forEach((c,i)=>planet.addColorStop([0,.67,.96,1][i],c));
+bg.fillStyle=planet;bg.beginPath();bg.arc(806,145,123,0,7);bg.fill();
+bg.strokeStyle='#89caff45';
+for(let i=0;i<8;i++){
+ bg.beginPath();bg.ellipse(806,145,176+i*3,30+i,-.42,0,Math.PI);bg.stroke();
+}
+const stars=Array.from({length:260},()=>[rand()*W,rand()*H,.4+rand()*1.6]);
+function burst(x,y,color,n){
+ for(let i=0;i<n;i++){
+  const a=rand()*6.28,v=40+rand()*130;
+  s.fx.push({x,y,color,life:.1+rand()*.35,dx:v*Math.cos(a),dy:v*Math.sin(a)});
+ }
+}
+function circle(x,y,r,color,stroke){
+ ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color;ctx.fill();
+ if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}
+}
+function poly(color,...points){
+ ctx.beginPath();for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function meteor(r){
+ const light=70-44*Math.sqrt(r.hp/400);
+ ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.angle);
+ const g=ctx.createLinearGradient(-r.r,-r.r,r.r,r.r);
+ g.addColorStop(0,'#ffe1bf');g.addColorStop(.4,'hsl(23 26% '+light+'%)');g.addColorStop(1,'#201933');
+ ctx.beginPath();
+ r.shape.forEach((v,i)=>ctx.lineTo(r.r*v*Math.cos(i*Math.PI/6),r.r*v*Math.sin(i*Math.PI/6)));
+ ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#efaa74';ctx.stroke();ctx.clip();
+ ctx.scale(r.r,r.r);
+ poly('#28193355',-1,.15,-.25,.41,.35,.1,1,-.6,1,1,-1,1);
+ for(const [x,y,a] of [[-.32,-.23,.26],[.32,.24,.19],[.21,-.48,.1],[-.26,.45,.12]]){
+  circle(x,y+.05,a,'#fff1bd60');circle(x,y,a,'#27182988');
+ }
+ ctx.restore();
+ const y=Math.max(16,r.y-r.r-9),x=clamp(r.x,23,W-23);
+ ctx.fillStyle='#090b1c';ctx.fillRect(x-22,y,44,5);
+ ctx.fillStyle=r.hp>200?'#ff5576':'#ffbc66';ctx.fillRect(x-21,y+1,42*r.hp/r.max,3);
+ ctx.font='bold 14px monospace';ctx.strokeStyle='#090917';ctx.lineWidth=3;
+ ctx.strokeText(r.hp,x,y-3);ctx.fillStyle='white';ctx.fillText(r.hp,x,y-3);ctx.lineWidth=1;
+}
+function pilot(){
+ ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.bank);
+ if(s.shield){
+  ctx.shadowBlur=14;ctx.shadowColor='#3afaff';
+  circle(0,0,34+Math.sin(s.time*5),'#28eaff25','#92ffff');
+  circle(0,0,31,'transparent','#53caff88');ctx.shadowBlur=0;
+ }
+ if(s.timers[2]||s.width>1){
+  const w=13*s.width*(s.timers[2]?1.5:1);
+  poly('#bf8cff24',0,-20,-w,-230,w,-230);
+ }
+ for(const sign of [-1,1]){
+  ctx.save();ctx.scale(sign,1);
+  ctx.shadowColor='#32eaff';ctx.shadowBlur=10;
+  poly('#1cdcff',3,12,7,30+Math.sin(s.time*47)*5,11,12);
+  poly('#ffffff',5,13,7,24,9,13);ctx.shadowBlur=0;
+  poly('#6079bd',0,-10,22,12,23,21,5,13);
+  poly('#d5f3ff',4,-10,21,11,9,7);
+  poly('#ff8554',16,5,18,-6,20,9);
+  poly(sign===1?'#8eb4db':'#f4ffff',0,-28,7,-6,10,12,0,9);
+  poly('#19458a',0,-18,5,-4,0,2);
+  poly('#65faff',0,-15,3,-6,0,-3);
+  ctx.restore();
+ }
+ if(s.hit>s.time)circle(0,0,28,'#ff705680','#ffb284');
+ ctx.restore();
+}
+function draw(){
+ ctx.drawImage(sky,0,0);ctx.textAlign='center';
+ ctx.fillStyle='#cbecff';
+ for(const [x,y,r] of stars)ctx.fillRect(x,(y+s.time*r*15)%H,r,r);
+ s.rocks.forEach(meteor);
+ for(const b of s.shots){
+  ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=10;
+  ctx.fillRect(b.x-2,b.y,4,17);ctx.fillStyle='white';ctx.fillRect(b.x-1,b.y,2,10);
+ }
+ ctx.shadowBlur=0;
+ for(const {x,y,i} of s.drops){
+  const [,,icon,color]=items[i];
+  circle(x,y,19+2*Math.sin(s.time*5),'transparent',color);
+  circle(x,y,15,'#091631',color);ctx.fillStyle=color;
+  ctx.font='bold 21px system-ui';ctx.fillText(icon,x,y+7);
+ }
+ pilot();
+ for(const f of s.fx){ctx.globalAlpha=Math.min(1,f.life*4);circle(f.x,f.y,2,f.color)}
+ ctx.globalAlpha=1;
+ el('level').textContent=s.level+(s.level%5?'':' · 加强关');
+ el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');
+ el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total;
+ el('buff').textContent=s.timers.map((t,i)=>t?items[i][0]+' '+Math.ceil(t)+'s':'').filter(Boolean).join(' · ')||'—';
+}
+document.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(playing&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){
+  e.preventDefault();keys.add(k);
+ }
+});
+document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>{keys.clear();target=null});
+function aim(e){
+ const rect=canvas.getBoundingClientRect();
+ target={x:(e.clientX-rect.left)*W/rect.width,y:(e.clientY-rect.top)*H/rect.height};
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);aim(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)};
+canvas.onlostpointercapture=()=>target=null;
+el('restart').onclick=()=>reset();
+function frame(now){
+ let remaining=Math.min(.1,(now-last)/1000);
+ last=now;
+ while(playing&&remaining>1e-9){
+  const dt=Math.min(remaining,1/120);
+  step(dt);remaining-=dt;
+ }
+ draw();requestAnimationFrame(frame);
+}
+reset(true);
+requestAnimationFrame(frame);
+

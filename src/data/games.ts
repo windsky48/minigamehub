@@ -14,7 +14,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "star-dodge",
     title: "星际闪避",
-    description: "驾驶飞船穿过陨石带，尽可能长时间地生存。",
+    description: "闪避陨石，拾取七种补给，逐关升级火力，挑战每五关的双倍耐久陨石带。",
     cover: "/games/star-dodge/cover.webp",
     tags: ["街机", "反应"],
     author: "MiniGameHub",
