@@ -52,6 +52,7 @@ function stage(){
  resume();
 }
 const playerSpeed=320;
+const enemySpeed=playerSpeed*1.5;
 function edgePoint(side,pad=0){
  if(side===0)return {x:pad+rand()*(W-2*pad),y:-30};
  if(side===1)return {x:W+30,y:rand()*H};
@@ -74,7 +75,7 @@ function updateFleet(dt){
   s.enemyPending--;
   s.enemySpawn+=spawnDelay();
  }
- s.enemies=s.enemies.filter(e=>(e.y+=playerSpeed*.75*dt)<H+35);
+ s.enemies=s.enemies.filter(e=>(e.y+=enemySpeed*dt)<H+35);
  for(const e of s.boss?[s.boss]:s.enemies){
   const factor=e.boss?3:1.5;
   const max=s.armorMax*factor;
@@ -86,7 +87,7 @@ function updateFleet(dt){
   e.charge+=ms>0?dt*1000*factor/ms:factor;
   while(e.charge>=1-1e-9){
    e.charge--;
-   s.enemyShots.push({x:e.x,y,vy:260,damage:s.damage*1.25});
+   s.enemyShots.push({x:e.x,y,vy:e.boss?260:enemySpeed*2,damage:s.damage*1.25});
   }
  }
  s.enemyShots=s.enemyShots.filter(b=>{
