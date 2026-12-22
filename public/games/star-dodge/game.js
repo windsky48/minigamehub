@@ -8,7 +8,7 @@ const items=[
  ['驱动核心','本局最大生命 +1，当前生命不变。','⬢','#ff9861'],
  ['星核再生剂','回复 1 点生命，满血时无效。','✚','#63ffbb'],
  ['离子炮过载器','15 秒内子弹伤害变为 3 倍。','◎','#ff6797'],
- ['幸运徽章','常规补给刷新概率相对提升 10%，最高 80%。','✦','#ffd456']
+ ['幸运徽章','常规补给刷新概率相对提升 10%，最高 80%。','✦','#ffd456'],['离子强效修复包','血条瞬间恢复为满血。','▣','#62ffea'],['纳米修复凝胶','回复血条上限的 20%，不溢出。','⬡','#72ff8b'],['装甲扩容核心','最大血条永久 +50，不回复当前血条。','▰','#ff9b5c']
 ];
 const seen=new Set(), keys=new Set();
 let s,playing=false,target,last=0;
@@ -36,7 +36,7 @@ function tutorial(i=0){
 }
 function reset(guide=false){
  s={level:0,hp:1,max:1,shield:false,autoShield:false,damage:30,ms:300,width:1,
- rate:.25,timers:Array(7).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
+ rate:.10,timers:Array(10).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
  if(guide)tutorial();
 }
@@ -44,16 +44,13 @@ function stage(){
  s.level++;
  s.x=W/2;s.y=H-62;s.bank=0;s.hit=0;s.cool=0;
  s.shield ||= s.autoShield;
- s.total=Math.min(100,10+(s.level-1)*8+Math.floor(rand()*11));
- s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;
+ s.total=Math.min(100,10+(s.level-1)*8+Math.floor(rand()*11));s.armorMax=s.armorMax||200;s.armor=s.armorMax;s.enemies=[];s.enemyShots=[];s.boss=null;
+ s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;if(s.level%10===0)s.boss=enemy(true);else for(let i=0;i<30;i++)s.enemies.push(enemy(false));
  resume();
 }
-function rock(){
- const hp=(2+Math.floor(rand()*19))*(s.level%5?10:20);
- return {hp,max:hp,r:14+Math.sqrt(hp)*1.2,x:40+rand()*880,y:-40,
- vx:(rand()<.5?-1:1)*W*(.03+rand()*.02),vy:72+rand()*50,
- angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)};
-}
+function rock(){const hp=(2+Math.floor(rand()*19))*(s.level%5?10:20);const side=Math.floor(rand()*4),edge=side===0?{x:rand()*W,y:-30}:side===1?{x:W+30,y:rand()*H}:side===2?{x:rand()*W,y:H+30}:{x:-30,y:rand()*H};const ang=Math.atan2(s.y-edge.y,s.x-edge.x)+(rand()-.5)*(.03+rand()*.02);return {hp,max:hp,r:14+Math.sqrt(hp)*1.2,x:edge.x,y:edge.y,vx:Math.cos(ang)*(90+rand()*50),vy:Math.sin(ang)*(90+rand()*50),angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)}}
+function enemy(boss){const max=s.armorMax*(boss?3:1.5);return {boss,max,hp:max,x:boss?W/2:30+rand()*(W-60),y:boss?100:-40,vy:180,r:boss?70:22,cool:0}}
+
 function interval(ms=s.ms,fury=s.timers[1]){
  return ms/(fury?4:1);
 }
@@ -92,7 +89,7 @@ function pickup(i){
   if(i===1||i===2||i===5)s.timers[i]=i===1?20:15;
   if(i===3)s.max++;
   if(i===4)s.hp=Math.min(s.max,s.hp+1);
-  if(i===6)lucky();
+  if(i===6)lucky();if(i===7)s.armor=s.armorMax;if(i===8)s.armor=Math.min(s.armorMax,s.armor+s.armorMax*.2);if(i===9)s.armorMax+=50;
   burst(s.x,s.y,items[i][3],26);
   if(seen.has(i))return resume();
   seen.add(i);
@@ -104,7 +101,7 @@ function pickup(i){
 function supply(){
  // 所有权重乘相同系数后，归一化占比不变。
  const p=rand()*100;
- return [0,1,2,5,3,4][[16,40,64,84,92,100].findIndex(n=>p<n)];
+ return [0,1,2,5,3,4,7,8,9][[12,30,48,63,69,75,83,92,100].findIndex(n=>p<n)];
 }
 function fire(dt){
  s.cool-=dt*1000;
@@ -138,11 +135,11 @@ function step(dt){
   if(rand()<s.rate)s.drops.push({i:supply(),x:30+rand()*900,y:18});
  }
  fire(dt);
- for(const r of s.rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.angle+=dt*r.vx/40}
+ for(const r of s.rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.angle+=dt*r.vx/40}for(const e of(s.boss?[s.boss]:s.enemies)){if(!e)continue;e.y+=e.boss?0:e.vy*dt;e.cool-=dt;if(e.cool<=0){s.enemyShots.push({x:e.x,y:e.y+e.r,vy:260,damage:s.damage*1.25});e.cool=interval()*1.5/1000}}s.enemyShots=s.enemyShots.filter(b=>{b.y+=b.vy*dt;if(Math.hypot(b.x-s.x,b.y-s.y)<22){s.armor-=b.damage;return false}return b.y<H});
  s.shots=s.shots.filter(b=>{
   b.x+=b.vx*dt;b.y-=b.vy*dt;
-  const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+3);
-  if(!r)return b.y>0&&b.x>0&&b.x<W;
+  const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+3);const e=(s.boss&&s.boss.hp>0&&Math.hypot(b.x-s.boss.x,b.y-s.boss.y)<s.boss.r)||(s.enemies.find(e=>e.hp>0&&Math.hypot(b.x-e.x,b.y-e.y)<e.r));
+  if(!r&&e){e.hp-=b.damage;if(e.hp<=0){if(e.boss)s.boss=null;else s.enemies.splice(s.enemies.indexOf(e),1)}return false}if(!r)return b.y>0&&b.x>0&&b.x<W;
   r.hp-=b.damage;
   burst(b.x,b.y,b.color,5);
   if(r.hp<=0){s.kills++;burst(r.x,r.y,'#ffbb79',18)}
@@ -163,7 +160,7 @@ function step(dt){
   if(s.shield)s.shield=false;
   else if(--s.hp===0)return modal('飞船损毁','<p>第 '+s.level+' 关 · 本关击碎 '+s.kills+' 颗陨石<br>重开将清空本局升级和道具。</p>',[['从第 1 关重开',()=>reset()]]);
  }
- if(!s.pending&&!s.rocks.length)complete();
+ if(!s.pending&&!s.rocks.length&&!s.enemies.length&&!s.boss)complete();if(s.armor<=0||s.hp<=0)return modal('飞船损毁','<p>装甲或生命归零，任务失败。</p>',[ ['从第 1 关重开',()=>reset()] ]);
 }
 
 // Cache the nebula and planet independently of the moving star layers.
@@ -254,7 +251,7 @@ function draw(){
  ctx.drawImage(sky,0,0);ctx.textAlign='center';
  ctx.fillStyle='#cbecff';
  for(const [x,y,r] of stars)ctx.fillRect(x,(y+s.time*r*15)%H,r,r);
- s.rocks.forEach(meteor);
+ s.rocks.forEach(meteor);for(const e of(s.boss?[s.boss]:s.enemies)){ctx.fillStyle='#ff5577';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2,4);ctx.fillStyle='#ff5577';ctx.fillRect(e.x-e.r,e.y-e.r-10,e.r*2*e.hp/e.max,4)}for(const b of s.enemyShots){ctx.fillStyle='#ff6b6b';ctx.fillRect(b.x-2,b.y,4,12)}
  for(const b of s.shots){
   ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=10;
   ctx.fillRect(b.x-2,b.y,4,17);ctx.fillStyle='white';ctx.fillRect(b.x-1,b.y,2,10);
@@ -270,8 +267,8 @@ function draw(){
  for(const f of s.fx){ctx.globalAlpha=Math.min(1,f.life*4);circle(f.x,f.y,2,f.color)}
  ctx.globalAlpha=1;
  el('level').textContent=s.level+(s.level%5?'':' · 加强关');
- el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');
- el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total;
+ el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');if(el('armor'))el('armor').textContent=Math.ceil(s.armor)+' / '+s.armorMax;
+ el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total+' · 敌舰 '+(s.boss?1:s.enemies.length);
  el('buff').textContent=s.timers.map((t,i)=>t?items[i][0]+' '+Math.ceil(t)+'s':'').filter(Boolean).join(' · ')||'—';
 }
 document.addEventListener('keydown',e=>{
@@ -301,4 +298,5 @@ function frame(now){
 }
 reset(true);
 requestAnimationFrame(frame);
+
 
