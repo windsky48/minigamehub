@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Navbar from "@/components/Navbar";
-import Link from "next/link";
 import { homeDescription, homeTitle } from "@/lib/metadata";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: homeTitle, template: "%s · MiniGameHub" },
   description: homeDescription,
+  icons: { icon: "data:," },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -20,9 +20,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 text-sm text-ink/70 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <p>© MiniGameHub</p>
             <nav aria-label="法律信息" className="flex flex-wrap gap-x-4 gap-y-2">
-              <Link href="/privacy-policy" className="hover:text-ink">隐私政策</Link>
-              <Link href="/terms" className="hover:text-ink">用户协议</Link>
-              <Link href="/cookie-policy" className="hover:text-ink">Cookie 协议</Link>
+              <a href="/privacy-policy" className="hover:text-ink">隐私政策</a>
+              <a href="/terms" className="hover:text-ink">用户协议</a>
+              <a href="/cookie-policy" className="hover:text-ink">Cookie 协议</a>
             </nav>
           </div>
         </footer>

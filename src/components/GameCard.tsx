@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import type { GameMeta } from "@/data/games";
 
@@ -25,9 +24,10 @@ export default function GameCard({ game, activeTag, onSelect }: Props) {
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-xl font-bold">
           {/* 标题链接覆盖卡片，标签按钮位于链接上方，保留独立筛选操作。 */}
-          <Link href={`/games/${game.slug}`} className="after:absolute after:inset-0 hover:text-grape">
+          {/* 直接加载静态详情页，避免请求导出目录中不存在的 Next.js 预加载文件。 */}
+          <a href={`/games/${game.slug}`} className="after:absolute after:inset-0 hover:text-grape">
             {game.title}
-          </Link>
+          </a>
         </h3>
         <p className="mt-2 mb-4 line-clamp-2 text-sm leading-6 text-ink/75">
           {game.description}

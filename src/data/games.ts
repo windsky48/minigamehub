@@ -42,6 +42,16 @@ export const games: readonly GameMeta[] = [
     status: "published",
   },
   {
+    slug: "pixel-nightwatch",
+    title: "像素守夜人",
+    description: "像素风塔防，去付费版，装备升级、每日挑战、无尽模式。",
+    cover: "/games/pixel-nightwatch/cover.webp",
+    tags: ["塔防", "策略"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-22",
+    status: "published",
+  },
+  {
     slug: "beat-hop",
     title: "节拍跳跃",
     description: "跟随节拍起跳，跨过沿途的障碍。",
