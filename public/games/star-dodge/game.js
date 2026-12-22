@@ -52,7 +52,7 @@ function stage(){
  resume();
 }
 const playerSpeed=320;
-const enemySpeed=playerSpeed*1.5;
+const enemySpeed=playerSpeed;
 function edgePoint(side,pad=0){
  if(side===0)return {x:pad+rand()*(W-2*pad),y:-30};
  if(side===1)return {x:W+30,y:rand()*H};
