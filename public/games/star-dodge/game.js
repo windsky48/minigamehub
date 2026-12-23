@@ -52,7 +52,7 @@ function stage(){
  resume();
 }
 const playerSpeed=320;
-const enemySpeed=playerSpeed;
+const enemySpeed=playerSpeed*0.9;
 const volleySeconds=1.2, shotDamage=10;
 // Each slot stays fixed relative to the formation, including after losses.
 const slots=[[-250,0],[-150,34],[-50,68],[50,68],[150,34],[250,0]];
