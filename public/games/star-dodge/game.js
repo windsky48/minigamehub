@@ -31,7 +31,7 @@ function info(i){
 }
 function tutorial(i=0){
  modal('星际闪避　/　补给指南 0'+(i+1)+' · 07',
- '<p>WASD、方向键或拖动移动 · 自动射击<br>击碎或避开全部陨石即可升级，每五关陨石生命翻倍。</p>'+info(i),
+ '<p>WASD、方向键或拖动移动 · 自动射击<br>击毁全部敌舰，等所有陨石被击碎或飞出屏幕后通关。<br>普通关共 5 波编队，每五关陨石生命翻倍。</p>'+info(i),
  [[i===6?'开始作战':'下一件',()=>i===6?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
@@ -47,12 +47,16 @@ function stage(){
  s.total=Math.min(100,10+(s.level-1)*8+Math.floor(rand()*11));s.armorMax=s.armorMax||200;s.armor=s.armorMax;s.enemies=[];s.enemyShots=[];s.boss=null;
  s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;
  s.enemyPending=s.level%10?30:0;
- s.enemySpawn=0;
+ s.formation=null;
  if(!s.enemyPending)s.boss=enemy(true);
  resume();
 }
 const playerSpeed=320;
 const enemySpeed=playerSpeed;
+const volleySeconds=1.2, shotDamage=10;
+// Each slot stays fixed relative to the formation, including after losses.
+const slots=[[-250,0],[-150,34],[-50,68],[50,68],[150,34],[250,0]];
+const route=[[480,86],[680,86],[540,226],[540,86],[280,86],[420,226],[420,86]];
 function edgePoint(side,pad=0){
  if(side===0)return {x:pad+rand()*(W-2*pad),y:-30};
  if(side===1)return {x:W+30,y:rand()*H};
@@ -62,20 +66,34 @@ function edgePoint(side,pad=0){
 function rock(){
  const hp=(2+Math.floor(rand()*19))*(s.level%5?10:20);
  const edge=edgePoint(Math.floor(rand()*4));
- const ang=Math.atan2(s.y-edge.y,s.x-edge.x)+(rand()-.5)*(.03+rand()*.02);return {hp,max:hp,r:14+Math.sqrt(hp)*1.2,x:edge.x,y:edge.y,vx:Math.cos(ang)*(90+rand()*50),vy:Math.sin(ang)*(90+rand()*50),angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)}}
-function enemy(boss){
+ const r=14+Math.sqrt(hp)*1.2;
+ edge.x=clamp(edge.x,-r,W+r);edge.y=clamp(edge.y,-r,H+r);
+ const ang=Math.atan2(s.y-edge.y,s.x-edge.x)+(rand()-.5)*(.03+rand()*.02);return {hp,max:hp,r,x:edge.x,y:edge.y,vx:Math.cos(ang)*(90+rand()*50),vy:Math.sin(ang)*(90+rand()*50),angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)}}
+function enemy(boss,dx=0,dy=0){
  const max=s.armorMax*(boss?3:1.5);
- const pos=boss?{x:W/2,y:100}:edgePoint(0,30);
- return {...pos,boss,max,hp:max,r:boss?70:22,charge:1};
+ return {x:W/2+dx,y:boss?100:-110+dy,dx,dy,boss,max,hp:max,r:boss?70:22,charge:boss?1:0};
+}
+function moveFormation(dt){
+ if(!s.enemies.length){
+  if(!s.enemyPending)return;
+  s.formation={x:W/2,y:-110,next:0};
+  s.enemies=slots.map(([dx,dy])=>enemy(false,dx,dy));
+  s.enemyPending-=slots.length;
+ }
+ const f=s.formation;
+ const [tx,ty]=route[f.next];
+ const distance=Math.hypot(tx-f.x,ty-f.y);
+ const fraction=Math.min(1,enemySpeed*dt/distance);
+ f.x+=(tx-f.x)*fraction;
+ f.y+=(ty-f.y)*fraction;
+ if(fraction===1)f.next=(f.next+1)%route.length;
+ for(const e of s.enemies){
+  e.x=f.x+e.dx;
+  e.y=f.y+e.dy;
+ }
 }
 function updateFleet(dt){
- s.enemySpawn-=dt;
- if(s.enemyPending&&s.enemySpawn<=0){
-  s.enemies.push(enemy(false));
-  s.enemyPending--;
-  s.enemySpawn+=spawnDelay();
- }
- s.enemies=s.enemies.filter(e=>(e.y+=enemySpeed*dt)<H+35);
+ moveFormation(dt);
  for(const e of s.boss?[s.boss]:s.enemies){
   const factor=e.boss?3:1.5;
   const max=s.armorMax*factor;
@@ -83,11 +101,16 @@ function updateFleet(dt){
   e.max=max;
   const y=e.y+e.r;
   if(y<0||y>=H)continue;
-  const ms=interval();
-  e.charge+=ms>0?dt*1000*factor/ms:factor;
+  if(e.boss){
+   const ms=interval();
+   e.charge+=ms>0?dt*1000*factor/ms:factor;
+  }else{
+   if(s.formation.y<86)continue;
+   e.charge+=dt/volleySeconds;
+  }
   while(e.charge>=1-1e-9){
    e.charge--;
-   s.enemyShots.push({x:e.x,y,vy:e.boss?260:enemySpeed*2,damage:s.damage*1.25});
+   s.enemyShots.push({x:e.x,y,vy:e.boss?260:enemySpeed*2,damage:e.boss?s.damage*1.25:shotDamage});
   }
  }
  s.enemyShots=s.enemyShots.filter(b=>{
@@ -205,7 +228,7 @@ function step(dt){
   if(r.hp<=0){s.kills++;burst(r.x,r.y,'#ffbb79',18)}
   return false;
  });
- s.rocks=s.rocks.filter(r=>r.hp>0&&r.y-r.r<H&&r.x+r.r>0&&r.x-r.r<W);
+ s.rocks=s.rocks.filter(r=>r.hp>0&&r.y+r.r>=0&&r.y-r.r<=H&&r.x+r.r>=0&&r.x-r.r<=W);
  for(let j=s.drops.length-1;j>=0;j--){
   const d=s.drops[j];d.y+=58*dt;
   if(d.y>H+18)s.drops.splice(j,1);
