@@ -2,6 +2,8 @@
 import {useEffect,useState} from 'react';
 import {currentPlayer,library} from '@/lib/library';
 
+import {trackTime} from '@/lib/playTime';
+
 export default function Favorite({game}:{game:string}){
   const [state,setState]=useState<{player:string|null;favorite:boolean}>();
   const [busy,setBusy]=useState(false);
@@ -17,6 +19,10 @@ export default function Favorite({game}:{game:string}){
     })().catch(()=>{if(active)setError(true);});
     return ()=>{active=false;};
   },[game,attempt]);
+  const player=state?.player;
+  useEffect(()=>{
+    if(player!==undefined) return trackTime(player,game);
+  },[player,game]);
   async function toggle(){
     if(!state || busy) return;
     setBusy(true);

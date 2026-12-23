@@ -1,4 +1,4 @@
-import {get,set} from 'idb-keyval';
+import {del,get,set} from 'idb-keyval';
 
 export async function currentPlayer(): Promise<string|null> {
   const r=await fetch('/api/auth/me',{cache:'no-store'});
@@ -26,14 +26,25 @@ export async function library(player:string|null, game:string, action?:boolean|'
   return result.json();
 }
 
-export async function highestLevel(player:string|null,game:string):Promise<number> {
-  if(!['star-dodge','color-pairs'].includes(game)) return 0;
-  let save;
-  if(player){
-    const r=await fetch('/api/save?game='+game,{cache:'no-store',headers:{'x-player':player}});
-    if(!r.ok) throw Error('成绩读取失败');
-    save=await r.json();
-  } else save=await get('guest/'+game);
-  const level=game==='star-dodge'?save?.highest:JSON.parse(save?.memoryBest || 'null')?.highest;
-  return Number.isSafeInteger(level) && level>0 ? level : 0;
+export async function readSave(player:string|null,game:string) {
+  if(!['star-dodge','color-pairs'].includes(game)) return null;
+  if(!player) return await get('guest/'+game) ?? null;
+  const r=await fetch('/api/save?game='+game,{cache:'no-store',headers:{'x-player':player}});
+  if(!r.ok) throw Error('存档读取失败');
+  return r.json();
+}
+
+export function highestLevel(game:string,save:Record<string,unknown>|null):number {
+  let level=save?.highest;
+  if(game==='color-pairs'){
+    try {level=JSON.parse(String(save?.memoryBest || 'null'))?.highest;}
+    catch {return 0;}
+  }
+  return typeof level==='number' && Number.isSafeInteger(level) && level>0 ? level : 0;
+}
+
+export async function deleteSave(player:string|null,game:string){
+  if(!player) return del('guest/'+game);
+  const response=await fetch('/api/save?game='+game,{method:'DELETE',headers:{'x-player':player}});
+  if(!response.ok) throw Error('删除存档失败');
 }

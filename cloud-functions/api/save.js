@@ -11,7 +11,11 @@ export async function onRequest(context) {
   const store=getStore({name:'player-saves',consistency:'strong'});
   const key=player.sub+'/'+game;
   if(request.method==='GET') return json(await store.get(key,{type:'json'}));
-  if(request.method!=='PUT' || request.headers.get('origin')!==new URL(env.SITE_URL).origin || request.headers.get('x-player')!==player.sub) return json(null,403);
+  if(!['PUT','DELETE'].includes(request.method) || request.headers.get('origin')!==new URL(env.SITE_URL).origin || request.headers.get('x-player')!==player.sub) return json(null,403);
+  if(request.method==='DELETE'){
+    await store.delete(key);
+    return json(true);
+  }
   const raw=await request.text();
   if(Buffer.byteLength(raw)>65536) return json(null,413);
   let data;
