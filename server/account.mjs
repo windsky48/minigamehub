@@ -51,6 +51,6 @@ export async function auth(context) {
   const sub = createHash('sha256').update(JSON.stringify([claims.iss,claims.sub])).digest('hex');
   const headers = new Headers({...options,Location:flow.back});
   headers.append('Set-Cookie',await cookie(env,'player',{sub,name:String(claims.name || claims.preferred_username || '玩家').slice(0,80)},604800));
-  headers.append('Set-Cookie','__Host-login=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0');
+  // The ten-minute flow cookie expires automatically. Send one Set-Cookie on this redirect.
   return new Response(null,{status:302,headers});
 }
