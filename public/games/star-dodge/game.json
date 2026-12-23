@@ -47,12 +47,12 @@
   },
   "fleet": {
     "waves": 5,
-    "speedRatio": 0.25,
+    "speedRatio": 0.35,
     "armorRatio": 1.5,
     "hitRadius": 22,
     "shotSeconds": 1.2,
     "shotDamage": 10,
-    "bulletSpeedRatio": 1.2,
+    "bulletSpeedRatio": 1.4,
     "entryY": -110,
     "slots": [
       [
