@@ -15,7 +15,7 @@ export const games: readonly GameMeta[] = [
     slug: "optical-illusion",
     title: "眼见为虚",
     description: "观察容易误导你的图片和文字，破解八道视觉错觉谜题。",
-    cover: "/games/optical-illusion/cover.webp",
+    cover: "/games/optical-illusion/cover.svg",
     tags: ["益智", "观察"],
     author: "MiniGameHub",
     createdAt: "2026-12-23",
