@@ -1,5 +1,6 @@
 "use client";
 
+import { connectGame } from "@/lib/gameBridge";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,6 +9,14 @@ type Props = { slug: string; title: string };
 export default function GameFrame({ slug, title }: Props) {
   const panel = useRef<HTMLElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const game = frame.current;
+    if (!game || !["color-pairs","star-dodge"].includes(slug)) return;
+    const disconnect = connectGame(game, slug, setSaveStatus);
+    game.src = "/games/"+slug+"/index.html"+(slug==="star-dodge"?"#hub":"");
+    return disconnect;
+  }, [slug]);
+  const [saveStatus,setSaveStatus]=useState("");
   useEffect(() => {
     if (slug !== "star-dodge") return;
     const game = frame.current;
@@ -82,6 +91,7 @@ export default function GameFrame({ slug, title }: Props) {
     >
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2 text-sm font-bold">
         <Link href="/#games" className="py-2 hover:text-lime-pop">← 返回列表</Link>
+        <span role="status">{saveStatus}</span>
         <button
           type="button"
           aria-pressed={fullscreen}
@@ -93,7 +103,7 @@ export default function GameFrame({ slug, title }: Props) {
       </div>
       <iframe
         title={`${title}游戏`}
-        src={`/games/${slug}/index.html${slug === "star-dodge" ? "#hub" : ""}`}
+        src={["star-dodge","color-pairs"].includes(slug) ? undefined : `/games/${slug}/index.html`}
         ref={frame}
         loading="lazy"
         // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。

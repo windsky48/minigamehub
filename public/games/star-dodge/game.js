@@ -21,7 +21,8 @@ async function boot(){
    if(!response.ok)throw Error(response.status);
    config=await response.json();
   }
-  start(config);
+  const record=await MiniGameHub.loadGame().catch(()=>undefined);
+  start(config,record);
  }catch(error){
   console.error(error);
   overlay.textContent='无法加载 game.json，请检查配置并通过网站打开游戏。';
@@ -29,7 +30,8 @@ async function boot(){
 }
 boot();
 
-function start(config){
+function start(config,record){
+let highest=Number(record?.highest)||0;
 W=config.canvas.width;H=config.canvas.height;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+"/"+H;
 const {player,levels,meteor:rocks,fleet,boss:bossStats,supply:loot,effects:fx,upgrades:up}=config;
 function numeric(value){
@@ -96,6 +98,7 @@ function reset(guide=false){
 }
 function stage(){
  s.level++;
+ if(record!==undefined && s.level>highest){ highest=s.level; MiniGameHub.saveGame({highest}).catch(()=>{}); }
  s.x=W/2;s.y=H-player.spawnBottom;s.bank=0;s.hit=0;s.cool=0;
  s.shield ||= s.autoShield;
  s.total=Math.min(levels.meteorLimit,levels.firstMeteorCount+(s.level-1)*levels.extraPerLevel+
@@ -420,7 +423,7 @@ function draw(){
  pilot();
  for(const f of s.fx){ctx.globalAlpha=Math.min(1,f.life*4);circle(f.x,f.y,2,f.color)}
  ctx.globalAlpha=1;
- el('level').textContent=s.level+(s.level%levels.enhancedEvery?'':' · 加强关');
+ el('level').textContent=s.level+' / 最高 '+highest+(s.level%levels.enhancedEvery?'':' · 加强关');
  el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');if(el('armor'))el('armor').textContent=Math.ceil(s.armor)+' / '+s.armorMax;
  el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total+' · 敌舰 '+(s.boss?1:s.enemyPending+s.enemies.length);
  el('buff').textContent=s.timers.map((t,i)=>t?items[i][0]+' '+Math.ceil(t)+'s':'').filter(Boolean).join(' · ')||'—';

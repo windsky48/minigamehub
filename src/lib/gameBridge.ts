@@ -1,0 +1,45 @@
+import {get,set} from 'idb-keyval';
+
+export function connectGame(frame: HTMLIFrameElement, game: string, report: (message:string)=>void) {
+  let queue=Promise.resolve();
+  let account: {id:string}|null|undefined;
+  async function handle(action:string,data:unknown) {
+    if(account===undefined){
+      const r=await fetch('/api/auth/me',{cache:'no-store'});
+      // Static-only previews have no functions and can still use guest storage.
+      if(r.status===404 || (r.ok && r.headers.get('content-type')?.includes('text/html'))) account=null;
+      else if(r.ok) account=await r.json();
+      else throw Error('账号状态暂不可用');
+    }
+    if(!account) {
+      if(action==='load') return await get('guest/'+game) ?? null;
+      await set('guest/'+game,data);
+      return true;
+    }
+    const write=action==='save';
+    const response=await fetch('/api/save?game='+encodeURIComponent(game),{method:write?'PUT':'GET',cache:'no-store',
+      headers:{'Content-Type':'application/json','x-player':account.id},body:write?JSON.stringify(data):undefined});
+    if(!response.ok) throw Error('云存档暂不可用，请刷新后重试');
+    const result=await response.json();
+    if(!write && result===null){
+      const guest=await get('guest/'+game);
+      if(guest && confirm('将这款游戏的游客存档复制到当前账号？')){
+        await handle('save',guest);
+        return guest;
+      }
+    }
+    return result;
+  }
+  function receive(event:MessageEvent){
+    if(event.source!==frame.contentWindow || event.origin!=='null' || event.data?.type!=='hub-storage') return;
+    const port=event.ports[0], {action,data}=event.data;
+    if(!port || !['load','save'].includes(action)) return;
+    queue=queue.then(async()=>{
+      try {port.postMessage({value:await handle(action,data)});report('');}
+      catch {report('存档服务暂不可用');port.postMessage({error:true});}
+      finally {port.close();}
+    });
+  }
+  window.addEventListener('message',receive);
+  return ()=>window.removeEventListener('message',receive);
+}

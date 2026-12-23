@@ -1,0 +1,20 @@
+import { getStore } from '@edgeone/pages-blob';
+import { json, read } from '../../server/account.mjs';
+export async function onRequest(context) {
+  const {request,env}=context;
+  const player=await read(context,'player');
+  if(!player) return json(null,401);
+  const game=new URL(request.url).searchParams.get('game');
+  if(!['color-pairs','star-dodge'].includes(game)) return json(null,404);
+  const store=getStore({name:'player-saves',consistency:'strong'});
+  const key=player.sub+'/'+game;
+  if(request.method==='GET') return json(await store.get(key,{type:'json'}));
+  if(request.method!=='PUT' || request.headers.get('origin')!==new URL(env.SITE_URL).origin || request.headers.get('x-player')!==player.sub) return json(null,403);
+  const raw=await request.text();
+  if(Buffer.byteLength(raw)>65536) return json(null,413);
+  let data;
+  try { data=JSON.parse(raw); } catch { return json(null,400); }
+  if(!data || typeof data!=='object' || Array.isArray(data)) return json(null,400);
+  await store.setJSON(key,data);
+  return json(true);
+}

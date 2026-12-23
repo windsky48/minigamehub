@@ -1,3 +1,4 @@
+import Account from "./Account";
 import Link from "next/link";
 
 export default function Navbar() {
@@ -12,9 +13,7 @@ export default function Navbar() {
           </span>
           MiniGameHub
         </Link>
-        <Link href="/" className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-white hover:bg-grape">
-          首页
-        </Link>
+        <Account />
       </div>
     </nav>
   );
