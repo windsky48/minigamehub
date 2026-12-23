@@ -28,7 +28,12 @@ document.querySelector('#bet').textContent = BET;
 
 // 抽奖与赔率只依赖三个编号，不读取转轮 DOM 或动画进度。
 function drawOutcome(random = Math.random) {
-  return Array.from({ length: 3 }, () => Math.floor(random() * SYMBOLS.length));
+  const drawSymbol = () => Math.floor(random() * SYMBOLS.length);
+  const first = drawSymbol();
+  const second = drawSymbol();
+  // When the first two match, give the third a 68.75% chance to match automatically.
+  const third = first === second && random() < 0.6875 ? first : drawSymbol();
+  return [first, second, third];
 }
 
 function evaluate([a, b, c]) {

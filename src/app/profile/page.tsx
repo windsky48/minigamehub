@@ -1,4 +1,6 @@
 "use client";
+import Friends from '@/components/Friends';
+import PlayerProgress from '@/components/PlayerProgress';
 import DailyChallenge from '@/components/DailyChallenge';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
@@ -51,11 +53,6 @@ export default function Profile(){
     finally {setBusy(false);}
   }
   const total=rows?.reduce((sum,r)=>sum+r.minutes,0) || 0;
-  const achievements=[
-    {title:'初次游玩',rule:'打开第一款游戏',done:rows?.some(r=>r.visited)},
-    {title:'多面玩家',rule:'体验三款不同游戏',done:(rows?.filter(r=>r.visited).length || 0)>=3},
-    {title:'常驻玩家',rule:'累计游玩满一小时',done:total>=60}
-  ];
   const sections=[
     {title:'我的收藏',entries:rows?.filter(r=>r.favorite),empty:'在游戏页点「收藏」，下次就能从这里打开。'},
     {title:'最近游玩',entries:rows?.filter(r=>r.visited).sort((a,b)=>b.visited-a.visited),empty:'还没有游玩记录。'},
@@ -78,10 +75,12 @@ export default function Profile(){
         <p className="my-2 text-sm">按游戏页可见时间统计，每次游玩计入完整分钟。</p>
         {rows.filter(r=>r.minutes>0).map(r=><p key={r.slug}>{r.title} · {r.minutes} 分钟</p>)}
       </section>
-      <section className="mt-8 rounded-2xl border border-ink/15 p-5">
-        <h2 className="mb-3 text-xl font-bold">个人成就</h2>
-        {achievements.map(a=><p className="py-1" key={a.title}><strong>{a.title}</strong> · {a.rule} · {a.done?'已解锁':'未解锁'}</p>)}
-      </section>
+      {owner && <Friends key={owner} player={owner} />}
+      <PlayerProgress
+        gamesPlayed={rows.filter(row=>row.visited>0).length}
+        minutes={total}
+        longestGameMinutes={rows.reduce((longest,row)=>Math.max(longest,row.minutes),0)}
+      />
       <section className="mt-8 rounded-2xl border border-ink/15 p-5">
         <h2 className="mb-3 text-xl font-bold">存档管理</h2>
         {!rows.some(r=>r.hasSave) && <p>当前没有游戏存档。</p>}

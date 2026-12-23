@@ -1,11 +1,12 @@
 "use client";
+import DailyRanking from './DailyRanking';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {get,set} from 'idb-keyval';
 import {challengeDay,dailyBoard} from '../../shared/daily.mjs';
 import {currentPlayer} from '@/lib/library';
 
-type Round = {day:string;completed:boolean;player:string|null};
+type Round = {day:string;completed:boolean;player:string|null;steps?:number;published?:boolean};
 
 export default function DailyChallenge({play=false}:{play?:boolean}){
   const [round,setRound]=useState<Round>();
@@ -34,10 +35,14 @@ export default function DailyChallenge({play=false}:{play?:boolean}){
   if(error) return <button onClick={()=>setRefresh(n=>n+1)}>挑战记录读取失败，重试</button>;
   if(!round) return <p role="status">正在读取每日挑战…</p>;
   if(!play) return <Link className="font-bold text-grape underline" href="/daily">{round.completed?'今日配对挑战已完成':'参加今日配对挑战'} →</Link>;
-  return <Board key={round.day+'/'+round.player} round={round} onSaved={()=>setRound({...round,completed:true})}/>;
+  return <div key={round.day+'/'+round.player}>
+    <Board round={round} onSaved={result=>setRound({...round,...result,completed:true})}/>
+    <DailyRanking day={round.day} player={round.player} steps={round.steps} published={round.published}
+      onPublished={published=>setRound({...round,published})}/>
+  </div>;
 }
 
-function Board({round,onSaved}:{round:Round;onSaved:()=>void}){
+function Board({round,onSaved}:{round:Round;onSaved:(result:{steps?:number;published?:boolean})=>void}){
   const deck=dailyBoard(round.day);
   const [moves,setMoves]=useState<number[]>([]);
   const [matched,setMatched]=useState<number[]>([]);
@@ -53,11 +58,13 @@ function Board({round,onSaved}:{round:Round;onSaved:()=>void}){
   async function finish(trace:number[]){
     setBusy(true);
     try{
+      let result={};
       if(round.player){
         const r=await fetch('/api/daily',{method:'PUT',headers:{'Content-Type':'application/json','x-player':round.player},body:JSON.stringify({day:round.day,moves:trace})});
         if(!r.ok) throw Error();
+        result=await r.json();
       }else await set('guest/daily/'+round.day,true);
-      setStatus('');onSaved();
+      setStatus('');onSaved(result);
     }catch{setStatus('完成记录未保存，请重试。');}
     finally{setBusy(false);}
   }
