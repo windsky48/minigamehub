@@ -52,7 +52,7 @@
     "hitRadius": 22,
     "shotSeconds": 1.2,
     "shotDamage": 10,
-    "bulletSpeedRatio": 1,
+    "bulletSpeedRatio": 1.2,
     "entryY": -110,
     "slots": [
       [
