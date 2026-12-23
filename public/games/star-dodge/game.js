@@ -1,15 +1,68 @@
 "use strict";
 const el=id=>document.getElementById(id), canvas=el('game'), ctx=canvas.getContext('2d');
-const W=960,H=540, rand=Math.random, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+let W,H;const rand=Math.random, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const overlay=el('overlay');
+async function boot(){
+ try{
+  let config;
+  if(window.parent!==window && location.hash==='#hub'){
+   config=await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('配置加载超时')),15000);
+    function receive(event){
+     if(event.source!==window.parent||event.data?.type!=='star-dodge-config')return;
+     clearTimeout(timeout);
+     window.removeEventListener('message',receive);
+     resolve(event.data.config);
+    }
+    window.addEventListener('message',receive);
+   });
+  }else{
+   const response=await fetch('./game.json',{cache:'no-cache'});
+   if(!response.ok)throw Error(response.status);
+   config=await response.json();
+  }
+  start(config);
+ }catch(error){
+  console.error(error);
+  overlay.textContent='无法加载 game.json，请检查配置并通过网站打开游戏。';
+ }
+}
+boot();
+
+function start(config){
+W=config.canvas.width;H=config.canvas.height;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+"/"+H;
+const {player,levels,meteor:rocks,fleet,boss:bossStats,supply:loot,effects:fx,upgrades:up}=config;
+function numeric(value){
+ if(value && typeof value==='object')return Object.values(value).every(numeric);
+ return Number.isFinite(value);
+}
+if(!numeric(config))throw Error('配置项必须是数值');
+const {slots,route}=fleet;
+const playerSpeed=player.speed, enemySpeed=playerSpeed*fleet.speedRatio;
+const pct=n=>Number((n*100).toFixed(4))+'%';
 const items=[
  ['护盾','免疫一次陨石撞击，随后护盾消失。','◈','#61eaff'],
- ['离子狂潮','20 秒内攻速变为 4 倍。','ϟ','#ffe277'],
- ['离子扩散场','15 秒内子弹散布范围扩大 50%。','✣','#ba93ff'],
- ['驱动核心','本局最大生命 +1，当前生命不变。','⬢','#ff9861'],
- ['星核再生剂','回复 1 点生命，满血时无效。','✚','#63ffbb'],
- ['离子炮过载器','15 秒内子弹伤害变为 3 倍。','◎','#ff6797'],
- ['幸运徽章','常规补给刷新概率相对提升 10%，最高 80%。','✦','#ffd456'],['离子强效修复包','血条瞬间恢复为满血。','▣','#62ffea'],['纳米修复凝胶','回复血条上限的 20%，不溢出。','⬡','#72ff8b'],['装甲扩容核心','最大血条永久 +50，不回复当前血条。','▰','#ff9b5c']
+ ['离子狂潮',`${fx.furySeconds} 秒内攻速变为 ${fx.fireRateRatio} 倍。`,'ϟ','#ffe277'],
+ ['离子扩散场',`${fx.spreadSeconds} 秒内子弹散布范围扩大 ${pct(fx.spreadRatio-1)}。`,'✣','#ba93ff'],
+ ['驱动核心',`本局最大生命 +${fx.coreLives}，当前生命不变。`,'⬢','#ff9861'],
+ ['星核再生剂',`回复 ${fx.regenLives} 点生命，满血时无效。`,'✚','#63ffbb'],
+ ['离子炮过载器',`${fx.overloadSeconds} 秒内子弹伤害变为 ${fx.damageRatio} 倍。`,'◎','#ff6797'],
+ ['幸运徽章',`常规补给刷新概率相对提升 ${pct(fx.luckBonus)}，最高 ${pct(loot.maxChance)}。`,'✦','#ffd456'],
+ ['离子强效修复包','血条瞬间恢复为满血。','▣','#62ffea'],
+ ['纳米修复凝胶',`回复血条上限的 ${pct(fx.gelFraction)}，不溢出。`,'⬡','#72ff8b'],
+ ['装甲扩容核心',`最大血条永久 +${fx.armorBonus}，不回复当前血条。`,'▰','#ff9b5c']
 ];
+const ids={shield:0,fury:1,spread:2,overload:5,core:3,regen:4,repair:7,gel:8,armor:9};
+let totalWeight=0;
+const poolWeights=Object.entries(ids).map(([key,id])=>{
+ const weight=loot.weights[key];
+ if(!Number.isFinite(weight)||weight<0)throw Error(key);
+ totalWeight+=weight;
+ return {id,limit:totalWeight};
+});
+if(!totalWeight||!slots.length||!route.length||!(fleet.shotSeconds>0)||!(rocks.hpStep>0)||
+ !Number.isInteger(fleet.waves)||fleet.waves<1||!Number.isInteger(up.choices)||up.choices<1)
+ throw Error('游戏数值无效');
 const seen=new Set(), keys=new Set();
 let s,playing=false,target,last=0;
 function modal(title,body,actions,choices=false){
@@ -30,53 +83,57 @@ function info(i){
  return '<div class="emblem" style="color:'+color+'">'+icon+'</div><h2>'+name+'</h2><p>'+desc+'</p>';
 }
 function tutorial(i=0){
- modal('星际闪避　/　补给指南 0'+(i+1)+' · 07',
- '<p>WASD、方向键或拖动移动 · 自动射击<br>击毁全部敌舰，等所有陨石被击碎或飞出屏幕后通关。<br>普通关共 5 波编队，每五关陨石生命翻倍。</p>'+info(i),
- [[i===6?'开始作战':'下一件',()=>i===6?resume():tutorial(i+1)],['跳过教程',resume]]);
+ const done=i===items.length-1;
+ modal(`星际闪避　/　补给指南 ${i+1} · ${items.length}`,
+ `<p>WASD、方向键或拖动移动 · 自动射击<br>击毁全部敌舰，等所有陨石被击碎或飞出屏幕后通关。<br>普通关共 ${fleet.waves} 波编队，每 ${levels.enhancedEvery} 关陨石生命变为 ${rocks.enhancedMultiplier} 倍。</p>`+info(i),
+ [[done?'开始作战':'下一件',()=>done?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
- s={level:0,hp:1,max:1,shield:false,autoShield:false,damage:30,ms:300,width:1,
- rate:.10,timers:Array(10).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
+ s={level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,autoShield:false,damage:player.damage,ms:player.intervalMs,width:1,
+ rate:loot.chance,timers:Array(items.length).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
  if(guide)tutorial();
 }
 function stage(){
  s.level++;
- s.x=W/2;s.y=H-62;s.bank=0;s.hit=0;s.cool=0;
+ s.x=W/2;s.y=H-player.spawnBottom;s.bank=0;s.hit=0;s.cool=0;
  s.shield ||= s.autoShield;
- s.total=Math.min(100,10+(s.level-1)*8+Math.floor(rand()*11));s.armorMax=s.armorMax||200;s.armor=s.armorMax;s.enemies=[];s.enemyShots=[];s.boss=null;
+ s.total=Math.min(levels.meteorLimit,levels.firstMeteorCount+(s.level-1)*levels.extraPerLevel+
+  Math.floor(rand()*(levels.randomExtraMax+1)));
+ s.armor=s.armorMax;s.enemies=[];s.enemyShots=[];s.boss=null;
  s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;
- s.enemyPending=s.level%10?30:0;
+ s.enemyPending=s.level%levels.bossEvery?fleet.waves*slots.length:0;
  s.formation=null;
  if(!s.enemyPending)s.boss=enemy(true);
  resume();
 }
-const playerSpeed=320;
-const enemySpeed=playerSpeed*0.9;
-const volleySeconds=1.2, shotDamage=10;
-// Each slot stays fixed relative to the formation, including after losses.
-const slots=[[-250,0],[-150,34],[-50,68],[50,68],[150,34],[250,0]];
-const route=[[480,86],[680,86],[540,226],[540,86],[280,86],[420,226],[420,86]];
 function edgePoint(side,pad=0){
- if(side===0)return {x:pad+rand()*(W-2*pad),y:-30};
- if(side===1)return {x:W+30,y:rand()*H};
- if(side===2)return {x:rand()*W,y:H+30};
- return {x:-30,y:rand()*H};
+ if(side===0)return {x:pad+rand()*(W-2*pad),y:-rocks.spawnOffset};
+ if(side===1)return {x:W+rocks.spawnOffset,y:rand()*H};
+ if(side===2)return {x:rand()*W,y:H+rocks.spawnOffset};
+ return {x:-rocks.spawnOffset,y:rand()*H};
 }
 function rock(){
- const hp=(2+Math.floor(rand()*19))*(s.level%5?10:20);
+ const count=Math.floor((rocks.maxHp-rocks.minHp)/rocks.hpStep)+1;
+ const hp=(rocks.minHp+Math.floor(rand()*count)*rocks.hpStep)*
+  (s.level%levels.enhancedEvery?1:rocks.enhancedMultiplier);
  const edge=edgePoint(Math.floor(rand()*4));
- const r=14+Math.sqrt(hp)*1.2;
+ const r=rocks.radiusBase+Math.sqrt(hp)*rocks.radiusScale;
  edge.x=clamp(edge.x,-r,W+r);edge.y=clamp(edge.y,-r,H+r);
- const ang=Math.atan2(s.y-edge.y,s.x-edge.x)+(rand()-.5)*(.03+rand()*.02);return {hp,max:hp,r,x:edge.x,y:edge.y,vx:Math.cos(ang)*(90+rand()*50),vy:Math.sin(ang)*(90+rand()*50),angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)}}
+ const ang=Math.atan2(s.y-edge.y,s.x-edge.x)+(rand()-.5)*
+  (rocks.jitterMin+rand()*(rocks.jitterMax-rocks.jitterMin));
+ const speed=()=>rocks.speedMin+rand()*(rocks.speedMax-rocks.speedMin);
+ return {hp,max:hp,r,x:edge.x,y:edge.y,vx:Math.cos(ang)*speed(),vy:Math.sin(ang)*speed(),
+  angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)};
+}
 function enemy(boss,dx=0,dy=0){
- const max=s.armorMax*(boss?3:1.5);
- return {x:W/2+dx,y:boss?100:-110+dy,dx,dy,boss,max,hp:max,r:boss?70:22,charge:boss?1:0};
+ const max=s.armorMax*(boss?bossStats.armorRatio:fleet.armorRatio);
+ return {x:W/2+dx,y:boss?bossStats.y:fleet.entryY+dy,dx,dy,boss,max,hp:max,r:boss?bossStats.hitRadius:fleet.hitRadius,charge:boss?1:0};
 }
 function moveFormation(dt){
  if(!s.enemies.length){
   if(!s.enemyPending)return;
-  s.formation={x:W/2,y:-110,next:0};
+  s.formation={x:W/2,y:fleet.entryY,next:0};
   s.enemies=slots.map(([dx,dy])=>enemy(false,dx,dy));
   s.enemyPending-=slots.length;
  }
@@ -95,7 +152,7 @@ function moveFormation(dt){
 function updateFleet(dt){
  moveFormation(dt);
  for(const e of s.boss?[s.boss]:s.enemies){
-  const factor=e.boss?3:1.5;
+  const factor=e.boss?bossStats.armorRatio:fleet.armorRatio;
   const max=s.armorMax*factor;
   e.hp+=max-e.max;
   e.max=max;
@@ -103,52 +160,52 @@ function updateFleet(dt){
   if(y<0||y>=H)continue;
   if(e.boss){
    const ms=interval();
-   e.charge+=ms>0?dt*1000*factor/ms:factor;
+   e.charge+=ms>0?dt*1000*bossStats.fireRateRatio/ms:bossStats.fireRateRatio;
   }else{
-   if(s.formation.y<86)continue;
-   e.charge+=dt/volleySeconds;
+   if(s.formation.y<route[0][1])continue;
+   e.charge+=dt/fleet.shotSeconds;
   }
   while(e.charge>=1-1e-9){
    e.charge--;
-   s.enemyShots.push({x:e.x,y,vy:e.boss?260:enemySpeed*2,damage:e.boss?s.damage*1.25:shotDamage});
+   s.enemyShots.push({x:e.x,y,vy:e.boss?bossStats.bulletSpeed:enemySpeed*fleet.bulletSpeedRatio,damage:e.boss?s.damage*bossStats.damageRatio:fleet.shotDamage});
   }
  }
  s.enemyShots=s.enemyShots.filter(b=>{
   b.y+=b.vy*dt;
-  if(Math.hypot(b.x-s.x,b.y-s.y)>=22)return b.y<H;
+  if(Math.hypot(b.x-s.x,b.y-s.y)>=player.bulletHitRadius)return b.y<H;
   s.armor=Math.max(0,s.armor-b.damage);
   s.hit=s.time+.36;
   return false;
  });
 }
-function spawnDelay(){return Math.max(.21,.68-s.level*.035)}
+function spawnDelay(){return Math.max(rocks.minSpawnSeconds,rocks.spawnSeconds-s.level*rocks.shorterPerLevel)}
 function interval(ms=s.ms,fury=s.timers[1]){
- return ms/(fury?4:1);
+ return ms/(fury?fx.fireRateRatio:1);
 }
 function speed(value,yes,no){
- if(value>50)return yes();
+ if(value>player.confirmIntervalMs)return yes();
  modal('攻速过高可能导致卡顿，是否继续？','<p>确认后启用高速射击。</p>',[['继续',yes],['取消',no]]);
 }
-function lucky(){s.rate=Math.min(.8,s.rate*1.1)}
-function expand(){s.max++;s.hp++}
+function boostSupply(bonus){s.rate=Math.min(loot.maxChance,s.rate*(1+bonus))}
+function expand(){s.max+=up.lives;s.hp+=up.lives}
 function complete(){
- const badge=s.level%5===0&&rand()<.25;
- if(badge)s.drops.push({i:6,x:W/2,y:100});
+ const badge=s.level%levels.enhancedEvery===0&&rand()<loot.badgeChance;
+ if(badge)s.drops.push({i:6,x:W/2,y:loot.badgeY});
  const pool=[
- ['生命扩容','最大生命 +1，回复 1 点',expand],
- ['武器校准','基础伤害 +10',()=>s.damage+=10],
- ['脉冲加速','基础间隔 −0.02 秒',()=>s.ms-=20],
- ['散布阵列','子弹散布 +10%',()=>s.width+=.1],
+ ['生命扩容',`最大生命 +${up.lives}，回复 ${up.lives} 点`,expand],
+ ['武器校准',`基础伤害 +${up.damage}`,()=>s.damage+=up.damage],
+ ['脉冲加速',`基础间隔 −${up.intervalReductionMs/1000} 秒`,()=>s.ms-=up.intervalReductionMs],
+ ['散布阵列',`子弹散布 +${pct(up.spreadBonus)}`,()=>s.width+=up.spreadBonus],
  ['护盾协议','每关开始获得一层护盾',()=>s.autoShield=true],
- ['补给协议','刷新概率相对 +10%，最高 80%',lucky]
- ].filter((_,i)=>!(i===4&&s.autoShield||i===5&&s.rate>=.8));
- const options=Array.from({length:3},()=>pool.splice(Math.floor(rand()*pool.length),1)[0]);
+ ['补给协议',`刷新概率相对 +${pct(up.supplyBonus)}，最高 ${pct(loot.maxChance)}`,()=>boostSupply(up.supplyBonus)]
+ ].filter((_,i)=>!(i===4&&s.autoShield||i===5&&s.rate>=loot.maxChance));
+ const options=Array.from({length:Math.min(up.choices,pool.length)},()=>pool.splice(Math.floor(rand()*pool.length),1)[0]);
  function choose(){
   modal('第 '+s.level+' 关完成','<p>击碎 '+s.kills+' / '+s.total+'　·　本局永久升级，选择一项'+
    (badge?'<br>✦ 幸运徽章已出现，下一关在中央拾取。':'')+'</p>',
    options.map(([name,desc,apply])=>['<b>'+name+'</b><br><span>'+desc+'</span>',()=>{
     const accept=()=>{apply();stage()};
-    if(name==='脉冲加速')speed(interval(s.ms-20),accept,choose);
+    if(name==='脉冲加速')speed(interval(s.ms-up.intervalReductionMs),accept,choose);
     else accept();
    }]),true);
  }
@@ -157,10 +214,10 @@ function complete(){
 function pickup(i){
  function accept(){
   if(i===0)s.shield=true;
-  if(i===1||i===2||i===5)s.timers[i]=i===1?20:15;
-  if(i===3)s.max++;
-  if(i===4)s.hp=Math.min(s.max,s.hp+1);
-  if(i===6)lucky();if(i===7)s.armor=s.armorMax;if(i===8)s.armor=Math.min(s.armorMax,s.armor+s.armorMax*.2);if(i===9)s.armorMax+=50;
+  if(i===1||i===2||i===5)s.timers[i]=i===1?fx.furySeconds:i===2?fx.spreadSeconds:fx.overloadSeconds;
+  if(i===3)s.max+=fx.coreLives;
+  if(i===4)s.hp=Math.min(s.max,s.hp+fx.regenLives);
+  if(i===6)boostSupply(fx.luckBonus);if(i===7)s.armor=s.armorMax;if(i===8)s.armor=Math.min(s.armorMax,s.armor+s.armorMax*fx.gelFraction);if(i===9)s.armorMax+=fx.armorBonus;
   burst(s.x,s.y,items[i][3],26);
   if(seen.has(i))return resume();
   seen.add(i);
@@ -170,18 +227,17 @@ function pickup(i){
  else accept();
 }
 function supply(){
- // 所有权重乘相同系数后，归一化占比不变。
- const p=rand()*100;
- return [0,1,2,5,3,4,7,8,9][[12,30,48,63,69,75,83,92,100].findIndex(n=>p<n)];
+ const roll=rand()*totalWeight;
+ return poolWeights.find(entry=>roll<entry.limit).id;
 }
 function fire(dt){
  s.cool-=dt*1000;
  const period=interval();
  // 非正间隔表示连续开火，每次模拟更新都发射。
  while(s.cool<=1e-8){
-  const a=(rand()-.5)*.12*s.width*(s.timers[2]?1.5:1);
-  s.shots.push({x:s.x,y:s.y-22,vx:600*Math.sin(a),vy:600*Math.cos(a),
-   damage:s.damage*(s.timers[5]?3:1),color:s.timers[5]?'#ff648b':s.timers[2]?'#c996ff':'#75faff'});
+  const a=(rand()-.5)*player.spreadRadians*s.width*(s.timers[2]?fx.spreadRatio:1);
+  s.shots.push({x:s.x,y:s.y-player.muzzleOffset,vx:player.bulletSpeed*Math.sin(a),vy:player.bulletSpeed*Math.cos(a),
+   damage:s.damage*(s.timers[5]?fx.damageRatio:1),color:s.timers[5]?'#ff648b':s.timers[2]?'#c996ff':'#75faff'});
   if(period<=0){s.cool=0;break}
   s.cool+=period;
  }
@@ -192,7 +248,7 @@ function move(dt){
  if(target){dx=target.x-s.x;dy=target.y-s.y}
  const step=target?Math.min(1,playerSpeed*dt/Math.max(.001,Math.hypot(dx,dy))):playerSpeed*dt/Math.max(1,Math.hypot(dx,dy));
  s.bank+=(clamp(dx,-1,1)*.22-s.bank)*dt*10;
- s.x=clamp(s.x+dx*step,24,W-24);s.y=clamp(s.y+dy*step,27,H-25);
+ s.x=clamp(s.x+dx*step,player.marginX,W-player.marginX);s.y=clamp(s.y+dy*step,player.marginTop,H-player.marginBottom);
 }
 function step(dt){
  s.time+=dt;move(dt);
@@ -201,9 +257,9 @@ function step(dt){
  s.spawn-=dt;
  if(s.pending&&s.spawn<=0){s.rocks.push(rock());s.pending--;s.spawn+=spawnDelay()}
  s.supply+=dt;
- if(s.supply>=3-1e-9){
-  s.supply-=3;
-  if(rand()<s.rate)s.drops.push({i:supply(),x:30+rand()*900,y:18});
+ if(s.supply>=loot.seconds-1e-9){
+  s.supply-=loot.seconds;
+  if(rand()<s.rate)s.drops.push({i:supply(),x:loot.marginX+rand()*(W-2*loot.marginX),y:loot.spawnY});
  }
  fire(dt);
  for(const r of s.rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.angle+=dt*r.vx/40}
@@ -211,7 +267,7 @@ function step(dt){
  if(!s.armor)return modal('装甲耗尽','<p>任务失败</p>',[['从第 1 关重开',()=>reset()]]);
  s.shots=s.shots.filter(b=>{
   b.x+=b.vx*dt;b.y-=b.vy*dt;
-  const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+3);
+  const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+player.bulletRadius);
   if(!r){
    const e=(s.boss?[s.boss]:s.enemies).find(e=>Math.hypot(b.x-e.x,b.y-e.y)<e.r);
    if(!e)return b.y>0&&b.x>0&&b.x<W;
@@ -230,14 +286,14 @@ function step(dt){
  });
  s.rocks=s.rocks.filter(r=>r.hp>0&&r.y+r.r>=0&&r.y-r.r<=H&&r.x+r.r>=0&&r.x-r.r<=W);
  for(let j=s.drops.length-1;j>=0;j--){
-  const d=s.drops[j];d.y+=58*dt;
+  const d=s.drops[j];d.y+=loot.fallSpeed*dt;
   if(d.y>H+18)s.drops.splice(j,1);
-  else if(Math.hypot(d.x-s.x,d.y-s.y)<35){
+  else if(Math.hypot(d.x-s.x,d.y-s.y)<loot.pickupRadius){
    s.drops.splice(j,1);pickup(d.i);if(!playing)return;
   }
  }
  for(const r of s.rocks){
-  if(r.contact||Math.hypot(r.x-s.x,r.y-s.y)>r.r+16)continue;
+  if(r.contact||Math.hypot(r.x-s.x,r.y-s.y)>r.r+player.meteorHitRadius)continue;
   r.contact=true;s.hit=s.time+.36;
   burst(s.x,s.y,s.shield?'#76ffff':'#ff6745',24);
   if(s.shield)s.shield=false;
@@ -284,7 +340,7 @@ function poly(color,...points){
  ctx.closePath();ctx.fillStyle=color;ctx.fill();
 }
 function meteor(r){
- const light=70-44*Math.sqrt(r.hp/400);
+ const light=70-44*Math.sqrt(r.hp/(rocks.maxHp*rocks.enhancedMultiplier));
  ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.angle);
  const g=ctx.createLinearGradient(-r.r,-r.r,r.r,r.r);
  g.addColorStop(0,'#ffe1bf');g.addColorStop(.4,'hsl(23 26% '+light+'%)');g.addColorStop(1,'#201933');
@@ -299,7 +355,7 @@ function meteor(r){
  ctx.restore();
  const y=Math.max(16,r.y-r.r-9),x=clamp(r.x,23,W-23);
  ctx.fillStyle='#090b1c';ctx.fillRect(x-22,y,44,5);
- ctx.fillStyle=r.hp>200?'#ff5576':'#ffbc66';ctx.fillRect(x-21,y+1,42*r.hp/r.max,3);
+ ctx.fillStyle=r.hp>rocks.maxHp?'#ff5576':'#ffbc66';ctx.fillRect(x-21,y+1,42*r.hp/r.max,3);
  ctx.font='bold 14px monospace';ctx.strokeStyle='#090917';ctx.lineWidth=3;
  ctx.strokeText(r.hp,x,y-3);ctx.fillStyle='white';ctx.fillText(r.hp,x,y-3);ctx.lineWidth=1;
 }
@@ -320,7 +376,7 @@ function pilot(){
   circle(0,0,31,'transparent','#53caff88');ctx.shadowBlur=0;
  }
  if(s.timers[2]||s.width>1){
-  const w=13*s.width*(s.timers[2]?1.5:1);
+  const w=13*s.width*(s.timers[2]?fx.spreadRatio:1);
   poly('#bf8cff24',0,-20,-w,-230,w,-230);
  }
  hull(false);
@@ -364,7 +420,7 @@ function draw(){
  pilot();
  for(const f of s.fx){ctx.globalAlpha=Math.min(1,f.life*4);circle(f.x,f.y,2,f.color)}
  ctx.globalAlpha=1;
- el('level').textContent=s.level+(s.level%5?'':' · 加强关');
+ el('level').textContent=s.level+(s.level%levels.enhancedEvery?'':' · 加强关');
  el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');if(el('armor'))el('armor').textContent=Math.ceil(s.armor)+' / '+s.armorMax;
  el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total+' · 敌舰 '+(s.boss?1:s.enemyPending+s.enemies.length);
  el('buff').textContent=s.timers.map((t,i)=>t?items[i][0]+' '+Math.ceil(t)+'s':'').filter(Boolean).join(' · ')||'—';
@@ -396,5 +452,4 @@ function frame(now){
 }
 reset(true);
 requestAnimationFrame(frame);
-
-
+}

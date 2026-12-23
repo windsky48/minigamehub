@@ -1,0 +1,165 @@
+{
+  "canvas": {
+    "width": 960,
+    "height": 540
+  },
+  "player": {
+    "lives": 1,
+    "armor": 200,
+    "speed": 320,
+    "damage": 30,
+    "intervalMs": 300,
+    "confirmIntervalMs": 50,
+    "bulletSpeed": 600,
+    "spreadRadians": 0.12,
+    "meteorHitRadius": 16,
+    "bulletHitRadius": 22,
+    "spawnBottom": 62,
+    "muzzleOffset": 22,
+    "bulletRadius": 3,
+    "marginX": 24,
+    "marginTop": 27,
+    "marginBottom": 25
+  },
+  "levels": {
+    "firstMeteorCount": 10,
+    "extraPerLevel": 8,
+    "randomExtraMax": 10,
+    "meteorLimit": 100,
+    "enhancedEvery": 5,
+    "bossEvery": 10
+  },
+  "meteor": {
+    "minHp": 20,
+    "maxHp": 200,
+    "hpStep": 10,
+    "enhancedMultiplier": 2,
+    "radiusBase": 14,
+    "radiusScale": 1.2,
+    "speedMin": 90,
+    "speedMax": 140,
+    "jitterMin": 0.03,
+    "jitterMax": 0.05,
+    "spawnSeconds": 0.68,
+    "shorterPerLevel": 0.035,
+    "minSpawnSeconds": 0.21,
+    "spawnOffset": 30
+  },
+  "fleet": {
+    "waves": 5,
+    "speedRatio": 0.9,
+    "armorRatio": 1.5,
+    "hitRadius": 22,
+    "shotSeconds": 1.2,
+    "shotDamage": 10,
+    "bulletSpeedRatio": 2,
+    "entryY": -110,
+    "slots": [
+      [
+        -250,
+        0
+      ],
+      [
+        -150,
+        34
+      ],
+      [
+        -50,
+        68
+      ],
+      [
+        50,
+        68
+      ],
+      [
+        150,
+        34
+      ],
+      [
+        250,
+        0
+      ]
+    ],
+    "route": [
+      [
+        480,
+        86
+      ],
+      [
+        680,
+        86
+      ],
+      [
+        540,
+        226
+      ],
+      [
+        540,
+        86
+      ],
+      [
+        280,
+        86
+      ],
+      [
+        420,
+        226
+      ],
+      [
+        420,
+        86
+      ]
+    ]
+  },
+  "boss": {
+    "armorRatio": 3,
+    "fireRateRatio": 3,
+    "damageRatio": 1.25,
+    "bulletSpeed": 260,
+    "y": 100,
+    "hitRadius": 70
+  },
+  "supply": {
+    "seconds": 3,
+    "chance": 0.1,
+    "maxChance": 0.8,
+    "badgeChance": 0.25,
+    "fallSpeed": 58,
+    "pickupRadius": 35,
+    "weights": {
+      "shield": 12,
+      "fury": 18,
+      "spread": 18,
+      "overload": 15,
+      "core": 6,
+      "regen": 6,
+      "repair": 8,
+      "gel": 9,
+      "armor": 8
+    },
+    "marginX": 30,
+    "spawnY": 18,
+    "badgeY": 100
+  },
+  "effects": {
+    "furySeconds": 20,
+    "fireRateRatio": 4,
+    "spreadSeconds": 15,
+    "spreadRatio": 1.5,
+    "overloadSeconds": 15,
+    "damageRatio": 3,
+    "coreLives": 1,
+    "regenLives": 1,
+    "luckBonus": 0.1,
+    "gelFraction": 0.2,
+    "armorBonus": 50
+  },
+  "upgrades": {
+    "choices": 3,
+    "lives": 1,
+    "damage": 10,
+    "intervalReductionMs": 20,
+    "spreadBonus": 0.1,
+    "supplyBonus": 0.1
+  }
+}

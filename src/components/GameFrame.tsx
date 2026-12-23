@@ -7,6 +7,29 @@ type Props = { slug: string; title: string };
 
 export default function GameFrame({ slug, title }: Props) {
   const panel = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (slug !== "star-dodge") return;
+    const game = frame.current;
+    const controller = new AbortController();
+    // 沙箱内没有同源权限。兼容 iframe 在 React 水合前已加载完毕的情况。
+    const config = fetch("/games/star-dodge/game.json", {
+      cache: "no-cache", signal: controller.signal,
+    }).then(response => response.ok ? response.json() : null).catch(() => null);
+    const send = async () => {
+      const data = await config;
+      if (!controller.signal.aborted) {
+        game?.contentWindow?.postMessage({ type: "star-dodge-config", config: data }, "*");
+      }
+    };
+    game?.addEventListener("load", send);
+    void send();
+    return () => {
+      controller.abort();
+      game?.removeEventListener("load", send);
+    };
+  }, [slug]);
+
   const [native, setNative] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const fullscreen = native || expanded;
@@ -70,7 +93,8 @@ export default function GameFrame({ slug, title }: Props) {
       </div>
       <iframe
         title={`${title}游戏`}
-        src={`/games/${slug}/index.html`}
+        src={`/games/${slug}/index.html${slug === "star-dodge" ? "#hub" : ""}`}
+        ref={frame}
         loading="lazy"
         // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。
         sandbox={["pixel-nightwatch", "optical-illusion"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
