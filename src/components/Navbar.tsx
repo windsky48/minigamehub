@@ -13,7 +13,7 @@ export default function Navbar() {
           </span>
           MiniGameHub
         </Link>
-        <Account />
+        <div className="flex flex-wrap items-center justify-end gap-3 text-sm font-bold"><Link href="/profile">个人中心</Link><Account /></div>
       </div>
     </nav>
   );

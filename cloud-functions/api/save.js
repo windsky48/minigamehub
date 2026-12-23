@@ -4,6 +4,8 @@ export async function onRequest(context) {
   const {request,env}=context;
   const player=await read(context,'player');
   if(!player) return json(null,401);
+  const expectedPlayer=request.headers.get('x-player');
+  if(expectedPlayer && expectedPlayer!==player.sub) return json(null,403);
   const game=new URL(request.url).searchParams.get('game');
   if(!['color-pairs','star-dodge'].includes(game)) return json(null,404);
   const store=getStore({name:'player-saves',consistency:'strong'});

@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
     { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
+    { "source": "/profile", "destination": "/profile.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/cookie-policy", "destination": "/cookie-policy.html" },
     { "source": "/games/:slug", "destination": "/games/:slug.html" }
