@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "optical-illusion",
+    title: "眼见为虚",
+    description: "观察容易误导你的图片和文字，破解八道视觉错觉谜题。",
+    cover: "/games/optical-illusion/cover.webp",
+    tags: ["益智", "观察"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-23",
+    status: "published",
+  },
+  {
     slug: "star-dodge",
     title: "星际闪避",
     description: "闪避陨石，拾取七种补给，逐关升级火力，挑战每五关的双倍耐久陨石带。",
@@ -62,3 +72,5 @@ export const games: readonly GameMeta[] = [
     status: "draft",
   },
 ];
+
+
