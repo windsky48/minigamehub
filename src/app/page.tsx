@@ -1,3 +1,4 @@
+import Link from "next/link";
 import GameGrid from "@/components/GameGrid";
 import { getAllTags, getPublishedGames } from "@/lib/games";
 import { pageMetadata } from "@/lib/metadata";
@@ -34,6 +35,7 @@ export default function Home() {
         <div>
           <p lang="en" className="font-mono text-xs font-bold tracking-[0.22em] text-lime-pop">MINI GAME HUB</p>
           <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl lg:text-6xl">休息一下，<br />来玩一局<span className="text-lime-pop">！</span></h1>
+          <Link href="/daily" className="mt-5 inline-block rounded-full bg-lime-pop px-5 py-2 font-bold text-ink">每日配对挑战 →</Link>
         </div>
         <ArcadePad />
       </header>
