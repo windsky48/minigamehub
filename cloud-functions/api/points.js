@@ -1,4 +1,4 @@
-import {getStore} from '@edgeone/pages-blob';
+import {redis,completedDays} from '../../server/ledger.mjs';
 import {json,read} from '../../server/account.mjs';
 import {DAILY_POINTS} from '../../shared/daily.mjs';
 import {offers} from '../../shared/exchange.mjs';
@@ -12,17 +12,6 @@ if tonumber(ARGV[1])-spent<tonumber(ARGV[2]) then return 0 end
 redis.call('HSET',KEYS[1],'spent',spent+tonumber(ARGV[2]),ARGV[3],ARGV[4])
 return 1`;
 
-async function redis(env,command){
-  const response=await fetch(env.UPSTASH_REDIS_REST_URL,{
-    method:'POST',headers:{Authorization:'Bearer '+env.UPSTASH_REDIS_REST_TOKEN,'Content-Type':'application/json'},
-    body:JSON.stringify(command)
-  });
-  if(!response.ok) throw Error('Ledger unavailable');
-  const reply=await response.json();
-  if(reply.error) throw Error('Ledger unavailable');
-  return reply.result;
-}
-
 export async function onRequest(context){
   const {request,env}=context;
   const player=await read(context,'player');
@@ -31,10 +20,7 @@ export async function onRequest(context){
   const write=request.method==='POST';
   if(!write && request.method!=='GET') return json(null,405);
   if(write && request.headers.get('origin')!==new URL(env.SITE_URL).origin) return json(null,403);
-  const prefix=player.sub+'/daily/';
-  const store=getStore({name:'player-library',consistency:'strong'});
-  const {blobs}=await store.list({prefix});
-  const days=new Set(blobs.map(({key})=>key.slice(prefix.length)).filter(day=>/^\d{4}-\d{2}-\d{2}$/.test(day))).size;
+  const days=await completedDays(player.sub);
   const earned=days*DAILY_POINTS;
   const key='minigamehub:points:'+player.sub;
   // Never display gross earnings as spendable when the debit ledger is offline.

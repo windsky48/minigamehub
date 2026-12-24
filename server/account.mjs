@@ -1,3 +1,4 @@
+import {getStore} from '@edgeone/pages-blob';
 import * as oidc from 'openid-client';
 import { SignJWT, jwtVerify } from 'jose';
 import { createHash } from 'node:crypto';
@@ -13,12 +14,23 @@ async function cookie(env, purpose, claims, seconds) {
     .setExpirationTime(Math.floor(Date.now()/1000)+seconds).sign(secret(env));
   return '__Host-'+purpose+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+seconds;
 }
+export const accountStore = () => getStore({name:'account-access',consistency:'strong'});
+export const isAdmin = (env,id) => typeof id==='string' && /^[a-f0-9]{64}$/.test(id) && id===env.ADMIN_PLAYER_ID;
+
+export async function disabled(id){
+  const access=accountStore();
+  const [ban,deletion]=await Promise.all([access.get('status/'+id),access.get('deleted/'+id)]);
+  return Boolean(ban || deletion);
+}
 export async function read(context, purpose) {
   const prefix = '__Host-'+purpose+'=';
   const value = (context.request.headers.get('cookie') || '').split(/;\s*/).find(v=>v.startsWith(prefix));
   if (!value) return null;
-  try { return (await jwtVerify(value.slice(prefix.length), secret(context.env), {audience:purpose, algorithms:['HS256']})).payload; }
+  let claims;
+  try { claims = (await jwtVerify(value.slice(prefix.length), secret(context.env), {audience:purpose, algorithms:['HS256']})).payload; }
   catch { return null; }
+  if(purpose==='player' && await disabled(claims.sub)) return null;
+  return claims;
 }
 export async function auth(context) {
   const {request,env} = context;
@@ -26,7 +38,7 @@ export async function auth(context) {
   const action = url.pathname.split('/').pop();
   if (action==='me') {
     const session = await read(context,'player');
-    return json(session ? {name:session.name, id:session.sub} : null);
+    return json(session ? {name:session.name, id:session.sub,admin:isAdmin(env,session.sub)} : null);
   }
   const site = new URL(env.SITE_URL).origin;
   if (action==='logout') {
@@ -49,6 +61,7 @@ export async function auth(context) {
   const claims = tokens.claims();
   if (env.CASDOOR_ORGANIZATION && claims.owner !== env.CASDOOR_ORGANIZATION) return json('账号组织不匹配',403);
   const sub = createHash('sha256').update(JSON.stringify([claims.iss,claims.sub])).digest('hex');
+  if(await disabled(sub)) return json('该账号已停用',403);
   const headers = new Headers({...options,Location:flow.back});
   headers.append('Set-Cookie',await cookie(env,'player',{sub,name:String(claims.name || claims.preferred_username || '玩家').slice(0,80)},604800));
   // The ten-minute flow cookie expires automatically. Send one Set-Cookie on this redirect.
