@@ -41,6 +41,9 @@ function numeric(value){
 }
 if(!numeric(config))throw Error('配置项必须是数值');
 const {slots,route}=fleet;
+const startingArmor=window.hubPersonal?.armor ?? player.armor;
+// Enemy scaling follows regular armor upgrades, independently of the private starting value.
+function enemyArmorBase(){return player.armor+(s.armorMax-startingArmor);}
 const playerSpeed=player.speed, enemySpeed=playerSpeed*fleet.speedRatio;
 const pct=n=>Number((n*100).toFixed(4))+'%';
 const items=[
@@ -92,7 +95,7 @@ function tutorial(i=0){
  [[done?'开始作战':'下一件',()=>done?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
- s={coins:window.hubPersonal?.coins ?? 0,revive:false,bought:{},armor:player.armor,level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
+ s={coins:window.hubPersonal?.coins ?? 0,revive:false,bought:{},armor:startingArmor,level:0,hp:player.lives,max:player.lives,armorMax:startingArmor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
  rate:loot.chance,timers:Array(items.length).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
  if(guide)tutorial();
@@ -132,7 +135,7 @@ function rock(){
   angle:rand()*6,shape:Array.from({length:12},()=>.8+rand()*.2)};
 }
 function enemy(boss,dx=0,dy=0){
- const max=s.armorMax*(boss?bossStats.armorRatio:fleet.armorRatio);
+ const max=enemyArmorBase()*(boss?bossStats.armorRatio:fleet.armorRatio);
  return {x:W/2+dx,y:boss?bossStats.y:fleet.entryY+dy,dx,dy,boss,max,hp:max,r:boss?bossStats.hitRadius:fleet.hitRadius,charge:boss?1:0};
 }
 function moveFormation(dt){
@@ -158,7 +161,7 @@ function updateFleet(dt){
  moveFormation(dt);
  for(const e of s.boss?[s.boss]:s.enemies){
   const factor=e.boss?bossStats.armorRatio:fleet.armorRatio;
-  const max=s.armorMax*factor;
+  const max=enemyArmorBase()*factor;
   e.hp+=max-e.max;
   e.max=max;
   const y=e.y+e.r;

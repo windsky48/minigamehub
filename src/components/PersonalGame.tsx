@@ -30,6 +30,7 @@ export default function PersonalGame({game}:{game:string}){
   return <details className="px-4 pb-2 text-sm">
     <summary className="cursor-pointer text-lime-pop">我的专属数值</summary>
     <p className="my-2">设置随账号保存。专属对局使用临时存档，关闭后结束。</p>
+    {game==='pixel-nightwatch' && <p className="my-2 text-sm">各级基础伤害乘以统一倍率。100% 为原值，200% 为两倍；毒塔命中与持续伤害可分别设置。</p>}
     <form className="flex flex-wrap items-end gap-3" onSubmit={async e=>{
       e.preventDefault();setBusy(true);
       try{

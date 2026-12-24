@@ -1,11 +1,23 @@
 import {accountStore,isAdmin,json,read} from '../../server/account.mjs';
 
+const towerDamageFields = [
+  ['sniper','狙击',[20,38,62]],
+  ['splash','溅射',[23,37,56]],
+  ['frost','冰霜',[6,10,16]],
+  ['poison','毒塔',[5,9,14]],
+  ['poisonDot','毒塔持续',[5,8,12]]
+].flatMap(([kind,label,levels])=>levels.map((damage,index)=>[
+  kind+'Damage'+(index+1),label+' '+(index+1)+' 级伤害',damage,0,10000
+]));
+
 const fields = {
   'star-dodge': [
-    ['coins','起始星币',0,0,100000], ['lives','飞船生命',1,1,100], ['damage','子弹伤害',30,1,10000]
+    ['coins','起始星币',0,0,100000], ['lives','飞船生命',1,1,100], ['damage','子弹伤害',30,1,10000],
+    ['armor','起始装甲及上限',200,1,100000]
   ],
   'pixel-nightwatch': [
-    ['gold','起始金币',0,0,100000], ['parts','起始零件',0,0,10000]
+    ['gold','起始金币',0,0,100000], ['parts','起始零件',0,0,10000],
+    ['towerPercent','全部炮台伤害倍率（%）',100,0,10000], ...towerDamageFields
   ],
   'color-pairs': [
     ['seconds','首关秒数',30,5,600], ['bonus','连击奖励秒数',5,0,60]
