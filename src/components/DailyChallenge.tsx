@@ -3,7 +3,7 @@ import DailyRanking from './DailyRanking';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {get,set} from 'idb-keyval';
-import {challengeDay,dailyBoard} from '../../shared/daily.mjs';
+import {challengeDay,dailyBoard,DAILY_POINTS} from '../../shared/daily.mjs';
 import {currentPlayer} from '@/lib/library';
 
 type Round = {day:string;completed:boolean;player:string|null;steps?:number;published?:boolean};
@@ -81,7 +81,7 @@ function Board({round,onSaved}:{round:Round;onSaved:(result:{steps?:number;publi
   }
   return <section className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
     <p className="text-sm">{round.day} · 北京时间零点更新</p>
-    {round.completed?<p className="mt-5 text-xl font-bold">今日挑战已完成，明天再来！</p>:<>
+    {round.completed?<p className="mt-5 text-xl font-bold">今日挑战已完成！{round.player && ('已获得 '+DAILY_POINTS+' 站点积分。')}</p>:<>
       <p className="my-4">每次翻两张牌，在 100 步内找齐 6 对图案。</p>
       <div className="grid grid-cols-4 gap-2">{deck.map((face,i)=>{
         const shown=open.includes(i)||matched.includes(i);

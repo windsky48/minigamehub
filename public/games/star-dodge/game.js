@@ -547,6 +547,19 @@ function frame(now){
  }
  draw();requestAnimationFrame(frame);
 }
+const exchangeReceipts = new Set();
+window.addEventListener('message',event=>{
+ if(parent===window || event.source!==parent || event.data?.type!=='hub-exchange') return;
+ const {action,id,amount}=event.data;
+ if(action==='ready') return event.ports[0]?.postMessage(true);
+ if(action!=='credit' || amount!==40 || typeof id!=='string') return;
+ if(!exchangeReceipts.has(id)){
+   s.coins+=amount;
+   exchangeReceipts.add(id);
+   if(s.shop) showShop();
+ }
+ event.ports[0]?.postMessage(true);
+});
 reset(true);
 requestAnimationFrame(frame);
 }

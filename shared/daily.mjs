@@ -24,3 +24,4 @@ export function solved(day, moves) {
   }
   return matched.size === cards.length;
 }
+export const DAILY_POINTS = 10;

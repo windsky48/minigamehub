@@ -1,5 +1,6 @@
 "use client";
 import Friends from '@/components/Friends';
+import SitePoints from "@/components/SitePoints";
 import PlayerProgress from '@/components/PlayerProgress';
 import DailyChallenge from '@/components/DailyChallenge';
 import Link from 'next/link';
@@ -62,6 +63,7 @@ export default function Profile(){
     <h1 className="text-4xl font-black">个人中心</h1>
     {error?<button onClick={()=>setAttempt(n=>n+1)}>记录读取失败，点击重试</button>:!rows?<p role="status">正在读取记录…</p>:<>
       <p className="mt-3">{!owner?'当前显示本设备的游客记录。':'当前显示账号的云端记录。'}</p>
+      {owner && <SitePoints key={owner} player={owner} />}
       <div className="mt-4"><DailyChallenge /></div>
       {sections.map(section=><section key={section.title} className="mt-8 rounded-2xl border border-ink/15 p-5">
         <h2 className="mb-3 text-xl font-bold">{section.title}</h2>

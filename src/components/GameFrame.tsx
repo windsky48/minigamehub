@@ -1,6 +1,7 @@
 "use client";
 
 import { connectGame } from "@/lib/gameBridge";
+import Exchange from "./Exchange";
 import Favorite from "./Favorite";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -93,6 +94,7 @@ export default function GameFrame({ slug, title }: Props) {
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2 text-sm font-bold">
         <Link href="/#games" className="py-2 hover:text-lime-pop">← 返回列表</Link>
         <span role="status">{saveStatus}</span>
+        {(slug==="pixel-nightwatch" || slug==="star-dodge") && <Exchange key={slug} game={slug} frame={frame} />}
         <Favorite key={slug} game={slug} />
         <button
           type="button"
