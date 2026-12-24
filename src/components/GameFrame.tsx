@@ -2,6 +2,7 @@
 
 import { connectGame } from "@/lib/gameBridge";
 import Exchange from "./Exchange";
+import PersonalGame from "./PersonalGame";
 import Favorite from "./Favorite";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -105,6 +106,7 @@ export default function GameFrame({ slug, title }: Props) {
           {fullscreen ? "退出全屏" : "全屏"}
         </button>
       </div>
+      <PersonalGame key={slug} game={slug} />
       <iframe
         title={`${title}游戏`}
         src={["star-dodge","color-pairs"].includes(slug) ? undefined : `/games/${slug}/index.html`}

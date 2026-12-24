@@ -22,6 +22,7 @@ async function boot(){
    config=await response.json();
   }
   const record=await MiniGameHub.loadGame().catch(()=>undefined);
+  if(window.hubPersonal){config.player.lives=window.hubPersonal.lives;config.player.damage=window.hubPersonal.damage;}
   start(config,record);
  }catch(error){
   console.error(error);
@@ -91,7 +92,7 @@ function tutorial(i=0){
  [[done?'开始作战':'下一件',()=>done?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
- s={coins:0,revive:false,bought:{},armor:player.armor,level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
+ s={coins:window.hubPersonal?.coins ?? 0,revive:false,bought:{},armor:player.armor,level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
  rate:loot.chance,timers:Array(items.length).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
  if(guide)tutorial();

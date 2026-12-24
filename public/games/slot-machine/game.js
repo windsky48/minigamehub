@@ -7,8 +7,8 @@ const SYMBOLS = [
   { icon: 'star', name: '星星', prize: 15 },
   { icon: 'gem', name: '宝石', prize: 30 }
 ];
-const START_BALANCE = 100;
-const BET = 1;
+const START_BALANCE = window.hubPersonal?.balance ?? 100;
+const BET = window.hubPersonal?.bet ?? 1;
 const INITIAL_REELS = [0, 1, 2];
 const balanceEl = document.querySelector('#balance');
 const payoutEl = document.querySelector('#payout');
@@ -24,6 +24,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let state = 'idle';
 let balance = START_BALANCE;
 let landed = INITIAL_REELS.slice();
+balanceEl.textContent = balance;
 document.querySelector('#bet').textContent = BET;
 
 // 抽奖与赔率只依赖三个编号，不读取转轮 DOM 或动画进度。

@@ -27,10 +27,10 @@ const storage=embedded?{
  removeItem(key){delete snapshot[key];persist();}
 }:window.localStorage;
 // === 配置入口：所有可调参数集中管理 ===
-const CONFIG={previewEnabled:true,comboEnabled:true,continueEnabled:true,soundEnabled:true,previewBase:2.2,previewPerLevel:.1,comboThreshold:3,comboBonus:5,soundVolume:.08,limitBase:30,limitPerLevel:10,pairsBase:6,pairsPerLevel:2};
+const CONFIG={previewEnabled:true,comboEnabled:true,continueEnabled:true,soundEnabled:true,previewBase:2.2,previewPerLevel:.1,comboThreshold:3,comboBonus:window.hubPersonal?.bonus ?? 5,soundVolume:.08,limitBase:window.hubPersonal?.seconds ?? 30,limitPerLevel:10,pairsBase:6,pairsPerLevel:2};
 const pool=[['🫐','蓝莓'],['🌷','郁金香'],['🌿','嫩芽'],['🌼','小花'],['🍓','草莓'],['🍋','柠檬'],['🍑','蜜桃'],['🍉','西瓜'],['🌈','彩虹'],['☁️','云朵'],['🌤️','晴天'],['🌧️','小雨'],['❄️','雪花'],['🦋','蝴蝶'],['🐝','蜜蜂'],['🐞','瓢虫'],['🐰','兔子'],['🐼','熊猫'],['🐱','小猫'],['🐶','小狗'],['🍀','四叶草'],['🌻','向日葵'],['🪴','盆栽'],['🎈','气球']];
 const board=document.getElementById('board'),levelEl=document.getElementById('level'),timerEl=document.getElementById('timer'),progressEl=document.getElementById('progress'),movesEl=document.getElementById('moves'),overlay=document.getElementById('overlay'),modal=document.getElementById('modal'),recordsEl=document.getElementById('records');
-let level=1,open=[],matched=0,moves=0,locked=false,seconds=30,deadline=0,timerId,timeoutId,previewing=false,combo=0,muted=storage.getItem('memorySound')==='{"v":1,"muted":true}',audio;
+let level=1,open=[],matched=0,moves=0,locked=false,seconds=CONFIG.limitBase,deadline=0,timerId,timeoutId,previewing=false,combo=0,muted=storage.getItem('memorySound')==='{"v":1,"muted":true}',audio;
 let best=readBest(),resume=readResume(); if(CONFIG.continueEnabled&&resume){level=resume.level||1;seconds=resume.seconds||limit()}
 function readBest(){try{const x=JSON.parse(storage.getItem('memoryBest')||'');return {highest:x.highest||0,levels:x.levels||{}}}catch{return {highest:0,levels:{}}}}
 function saveBest(){try{storage.setItem('memoryBest',JSON.stringify({...best,v:1}))}catch{}}
