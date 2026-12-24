@@ -1,0 +1,70 @@
+{
+  "_comment": "chapterTicket、dailyTicket 为首通赠券数，cost 为每抽用券，guarantee 为保底抽数，amount 为奖励数量，weight 为相对权重，premium 标记保底奖项；layout 坐标单位像素，flash 为反馈毫秒",
+  "chapterTicket": 1,
+  "dailyTicket": 1,
+  "cost": 1,
+  "guarantee": 5,
+  "layout": {
+    "cx": 240,
+    "summary": 43,
+    "row": 68,
+    "step": 18,
+    "note": 198,
+    "buttons": 230,
+    "left": 68,
+    "right": 250,
+    "width": 158,
+    "flash": 420
+  },
+  "pool": [
+    {
+      "key": "gold",
+      "name": "金币",
+      "amount": 120,
+      "weight": 30,
+      "premium": false
+    },
+    {
+      "key": "parts",
+      "name": "零件",
+      "amount": 8,
+      "weight": 25,
+      "premium": false
+    },
+    {
+      "key": "white",
+      "name": "白碎片",
+      "amount": 5,
+      "weight": 16,
+      "premium": false
+    },
+    {
+      "key": "green",
+      "name": "绿碎片",
+      "amount": 4,
+      "weight": 14,
+      "premium": false
+    },
+    {
+      "key": "blue",
+      "name": "蓝碎片",
+      "amount": 3,
+      "weight": 10,
+      "premium": true
+    },
+    {
+      "key": "purple",
+      "name": "紫碎片",
+      "amount": 2,
+      "weight": 4,
+      "premium": true
+    },
+    {
+      "key": "orange",
+      "name": "橙碎片",
+      "amount": 1,
+      "weight": 1,
+      "premium": true
+    }
+  ]
+}

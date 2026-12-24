@@ -1,0 +1,60 @@
+{
+  "_comment": "startWave 首波，baseEnemyHp 基础生命点，hpGrowthPerWave 每波倍率，enemyCountBase 起始数量，enemyCountPerWave 数量增量，enemyCountCap 总数上限，eliteEveryNWaves 和 bossEveryNWaves 间隔波数，bossHpMul 生命倍率，baseHp 基地生命点，goldPerKillBase 击杀金币，goldPerKillPerWave 每波增量，interval 出怪间隔秒",
+  "startWave": 11,
+  "baseEnemyHp": 120,
+  "hpGrowthPerWave": 1.18,
+  "enemyCountBase": 8,
+  "enemyCountPerWave": 1.5,
+  "enemyCountCap": 60,
+  "eliteEveryNWaves": 3,
+  "bossEveryNWaves": 10,
+  "bossHpMul": 12,
+  "baseHp": 100,
+  "goldPerKillBase": 8,
+  "goldPerKillPerWave": 0.5,
+  "interval": 0.78,
+  "score": {
+    "_comment": "分值依次为基础击杀、每波击杀增量、精英、首领、结算每点剩余生命、每波清空",
+    "killBase": 10,
+    "killPerWave": 2,
+    "eliteBonus": 50,
+    "bossBonus": 200,
+    "hpRemainBonus": 5,
+    "waveClearBonus": 30
+  },
+  "runReward": {
+    "_comment": "minScore 分数下限，gold 金币，shardCount 碎片件数，仅取最高档",
+    "tiers": [
+      {
+        "minScore": 0,
+        "gold": 100,
+        "shard": "white",
+        "shardCount": 2
+      },
+      {
+        "minScore": 1000,
+        "gold": 300,
+        "shard": "green",
+        "shardCount": 3
+      },
+      {
+        "minScore": 3000,
+        "gold": 600,
+        "shard": "blue",
+        "shardCount": 3
+      },
+      {
+        "minScore": 8000,
+        "gold": 1200,
+        "shard": "purple",
+        "shardCount": 3
+      },
+      {
+        "minScore": 20000,
+        "gold": 2500,
+        "shard": "orange",
+        "shardCount": 2
+      }
+    ]
+  }
+}

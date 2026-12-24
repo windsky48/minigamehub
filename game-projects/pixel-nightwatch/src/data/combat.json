@@ -1,0 +1,13 @@
+{
+  "armorScale": 50,
+  "critChance": 0.08,
+  "critMultiplier": 2,
+  "dotInterval": 0.5,
+  "bulletSpeed": 460,
+  "floatTime": 0.6,
+  "rise": 19,
+  "flash": 0.09,
+  "capacity": 100,
+  "bulletPool": 64,
+  "numberPool": 256
+}

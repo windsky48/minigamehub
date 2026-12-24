@@ -1,0 +1,107 @@
+{
+  "_comment": "resetHour 本地小时，affixCount 抽取条数，Mul 为倍率，bossWaveOverride 为波号，repeatRate 重复金币比例，checkSeconds 跨日检查秒数，mirrorChance 地图上下翻转概率，dateWidth 月日位数。奖励 gold 金币、shardCount 碎片数",
+  "resetHour": 0,
+  "seedRule": "YYYYMMDD",
+  "dateWidth": 2,
+  "checkSeconds": 1,
+  "mirrorChance": 0.5,
+  "affixCount": 2,
+  "affixPool": [
+    {
+      "id": "fast_enemy",
+      "name": "疾行者",
+      "desc": "敌人移动速度 +25%",
+      "effect": {
+        "enemySpeedMul": 1.25
+      }
+    },
+    {
+      "id": "tough_enemy",
+      "name": "铁皮",
+      "desc": "敌人血量 +40%",
+      "effect": {
+        "enemyHpMul": 1.4
+      }
+    },
+    {
+      "id": "no_frost",
+      "name": "寒潮退去",
+      "desc": "冰霜塔伤害 -50%",
+      "effect": {
+        "towerDamageMul": {
+          "frost": 0.5
+        }
+      }
+    },
+    {
+      "id": "no_splash",
+      "name": "哑火",
+      "desc": "溅射塔攻速 -30%",
+      "effect": {
+        "towerSpeedMul": {
+          "splash": 0.7
+        }
+      }
+    },
+    {
+      "id": "cheap_tower",
+      "name": "廉价军备",
+      "desc": "所有塔造价 -30%",
+      "effect": {
+        "towerCostMul": 0.7
+      }
+    },
+    {
+      "id": "rich_zombie",
+      "name": "富僵尸",
+      "desc": "击杀金币 +50%，敌人血量 +20%",
+      "effect": {
+        "goldMul": 1.5,
+        "enemyHpMul": 1.2
+      }
+    },
+    {
+      "id": "boss_early",
+      "name": "首领提前",
+      "desc": "Boss 提前至第 7 波出现",
+      "effect": {
+        "bossWaveOverride": 7
+      }
+    },
+    {
+      "id": "no_armor",
+      "name": "无甲",
+      "desc": "护甲槽位装备属性无效",
+      "effect": {
+        "disableSlot": "armor"
+      }
+    }
+  ],
+  "waves": {
+    "_comment": "waveCount 波数，hpMul 生命倍率，recommendPower 推荐战力，base 首波总数，step 每波增量，eliteEvery 精英间隔波，interval 出怪间隔秒",
+    "waveCount": 10,
+    "hpMul": 1.6,
+    "recommendPower": 500,
+    "base": 6,
+    "step": 2,
+    "eliteEvery": 3,
+    "interval": 0.8,
+    "types": [
+      "normal",
+      "normal",
+      "fast",
+      "tank"
+    ]
+  },
+  "reward": {
+    "gold": 400,
+    "shard": "blue",
+    "shardCount": 3
+  },
+  "firstClearBonus": {
+    "gold": 200,
+    "shard": "purple",
+    "shardCount": 1
+  },
+  "repeatRate": 0.3
+}

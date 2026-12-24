@@ -1,0 +1,18 @@
+{
+  "_comment": "keepPerMode 模式容量，pageSize 每页条数，maxNameLength 名字字符数",
+  "keepPerMode": 10,
+  "pageSize": 5,
+  "modes": [
+    "endless",
+    "daily"
+  ],
+  "displayFields": [
+    "rank",
+    "score",
+    "wave",
+    "date",
+    "seed"
+  ],
+  "maxNameLength": 12,
+  "defaultName": "守夜人"
+}

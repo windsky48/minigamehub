@@ -1,0 +1,25 @@
+{
+  "_comment": "tileSize 和 bossSize 单位为像素",
+  "basePath": "/assets/sprites/",
+  "tileSize": 32,
+  "bossSize": 64,
+  "fallback": "procedural",
+  "sprites": {
+    "enemy_normal": "enemy_normal.png",
+    "enemy_fast": "enemy_fast.png",
+    "enemy_tank": "enemy_tank.png",
+    "boss_ch1": "boss_ch1.png",
+    "tower_sniper_lv1": "tower_sniper_lv1.png",
+    "tower_sniper_lv2": "tower_sniper_lv2.png",
+    "tower_sniper_lv3": "tower_sniper_lv3.png",
+    "tower_splash_lv1": "tower_splash_lv1.png",
+    "tower_splash_lv2": "tower_splash_lv2.png",
+    "tower_splash_lv3": "tower_splash_lv3.png",
+    "tower_frost_lv1": "tower_frost_lv1.png",
+    "tower_frost_lv2": "tower_frost_lv2.png",
+    "tower_frost_lv3": "tower_frost_lv3.png",
+    "tower_poison_lv1": "tower_poison_lv1.png",
+    "tower_poison_lv2": "tower_poison_lv2.png",
+    "tower_poison_lv3": "tower_poison_lv3.png"
+  }
+}

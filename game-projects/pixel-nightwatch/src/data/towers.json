@@ -1,0 +1,125 @@
+{
+  "refund": 0.5,
+  "sniper": {
+    "name": "狙击",
+    "levels": [
+      {
+        "damage": 20,
+        "range": 118,
+        "delay": 0.84,
+        "cost": 50,
+        "color": "#dda852"
+      },
+      {
+        "damage": 38,
+        "range": 132,
+        "delay": 0.77,
+        "cost": 65,
+        "color": "#ffca53"
+      },
+      {
+        "damage": 62,
+        "range": 146,
+        "delay": 0.68,
+        "cost": 100,
+        "color": "#fff49b"
+      }
+    ]
+  },
+  "splash": {
+    "name": "溅射",
+    "levels": [
+      {
+        "damage": 23,
+        "range": 77,
+        "delay": 1.4,
+        "cost": 65,
+        "color": "#d66448",
+        "radius": 32
+      },
+      {
+        "damage": 37,
+        "range": 85,
+        "delay": 1.28,
+        "cost": 85,
+        "color": "#ff7954",
+        "radius": 40
+      },
+      {
+        "damage": 56,
+        "range": 95,
+        "delay": 1.16,
+        "cost": 125,
+        "color": "#ffae80",
+        "radius": 48
+      }
+    ]
+  },
+  "frost": {
+    "name": "冰霜",
+    "levels": [
+      {
+        "damage": 6,
+        "range": 82,
+        "delay": 0.62,
+        "cost": 45,
+        "color": "#448bd9",
+        "slow": 0.3,
+        "duration": 1.6
+      },
+      {
+        "damage": 10,
+        "range": 90,
+        "delay": 0.54,
+        "cost": 55,
+        "color": "#58cffa",
+        "slow": 0.4,
+        "duration": 2
+      },
+      {
+        "damage": 16,
+        "range": 99,
+        "delay": 0.46,
+        "cost": 85,
+        "color": "#bafcff",
+        "slow": 0.5,
+        "duration": 2.4
+      }
+    ]
+  },
+  "poison": {
+    "name": "毒塔",
+    "levels": [
+      {
+        "damage": 5,
+        "range": 88,
+        "delay": 0.55,
+        "cost": 55,
+        "color": "#89b541",
+        "dot": 5,
+        "duration": 3,
+        "cap": 4
+      },
+      {
+        "damage": 9,
+        "range": 95,
+        "delay": 0.48,
+        "cost": 70,
+        "color": "#a6e754",
+        "dot": 8,
+        "duration": 3.5,
+        "cap": 5
+      },
+      {
+        "damage": 14,
+        "range": 104,
+        "delay": 0.4,
+        "cost": 105,
+        "color": "#d1ff7a",
+        "dot": 12,
+        "duration": 4,
+        "cap": 6
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "_comment": "checkIntervalMs 检查间隔毫秒，toast 秒，条件阈值为只、级或星，gold 金币，shardCount 碎片数",
+  "checkIntervalMs": 500,
+  "toast": 2,
+  "achievements": [
+    {
+      "id": "first_clear",
+      "name": "初次守夜",
+      "desc": "通关任意关卡",
+      "cond": "clearAnyLevel",
+      "reward": {
+        "gold": 100
+      }
+    },
+    {
+      "id": "all_star",
+      "name": "完美守夜",
+      "desc": "全章三星",
+      "cond": "allThreeStar",
+      "reward": {
+        "gold": 500,
+        "shard": "purple",
+        "shardCount": 2
+      }
+    },
+    {
+      "id": "kill_1000",
+      "name": "清道夫",
+      "desc": "累计击杀 1000 只",
+      "cond": "killCount>=1000",
+      "reward": {
+        "shard": "blue",
+        "shardCount": 5
+      }
+    },
+    {
+      "id": "max_equip",
+      "name": "锻造大师",
+      "desc": "装备达到 20 级",
+      "cond": "equipLevel>=20",
+      "reward": {
+        "gold": 300
+      }
+    },
+    {
+      "id": "five_star",
+      "name": "精益求精",
+      "desc": "装备达到 5 星",
+      "cond": "equipStar>=5",
+      "reward": {
+        "shard": "purple",
+        "shardCount": 2
+      }
+    },
+    {
+      "id": "reroll_orange",
+      "name": "运气不错",
+      "desc": "洗练橙装词条",
+      "cond": "rerollOrangeAffix",
+      "reward": {
+        "gold": 200
+      }
+    },
+    {
+      "id": "no_leak",
+      "name": "滴水不漏",
+      "desc": "零漏怪通关",
+      "cond": "noLeakClear",
+      "reward": {
+        "gold": 300
+      }
+    }
+  ]
+}

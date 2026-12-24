@@ -1,0 +1,48 @@
+{
+  "normalDrop": {
+    "shardChance": 0.05,
+    "goldBase": 10,
+    "qualities": [
+      "white",
+      "green"
+    ],
+    "count": 1,
+    "_comment": "shardChance 每杀概率，goldBase 普通击杀金币，count 碎片个数"
+  },
+  "eliteRule": {
+    "shardCount": 2,
+    "quality": "green",
+    "hpMul": 1.3,
+    "_comment": "shardCount 碎片数，hpMul 生命倍率，精英由波次标记"
+  },
+  "bossDrop": {
+    "firstKillBlueprint": true,
+    "repeatShardCount": 5,
+    "qualities": [
+      "purple",
+      "orange"
+    ],
+    "_comment": "首杀一次图纸，repeatShardCount 重复碎片数"
+  },
+  "craftCost": {
+    "goldBase": 200,
+    "shardBase": 5,
+    "_comment": "goldBase 金币基数，shardBase 碎片基数，任意品质碎片低阶优先"
+  },
+  "start": {
+    "gold": 0,
+    "parts": 0,
+    "shards": 0,
+    "gear": "white",
+    "_comment": "初始永久金币、零件、每色碎片、三槽初始品质"
+  },
+  "_comment": "lootTime 掉落提示秒数",
+  "parts": {
+    "normal": 1,
+    "fast": 1,
+    "tank": 2,
+    "boss": 15,
+    "_comment": "每次击杀零件个数"
+  },
+  "lootTime": 2.4
+}

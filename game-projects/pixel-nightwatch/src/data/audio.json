@@ -1,0 +1,104 @@
+{
+  "_comment": "音量及 gain 为线性比例，freq 赫兹，dur 秒",
+  "masterVolume": 0.7,
+  "sfxVolume": 0.8,
+  "bgmVolume": 0.4,
+  "gain": 0.09,
+  "sfx": {
+    "build": {
+      "wave": "square",
+      "freq": 440,
+      "dur": 0.08
+    },
+    "sell": {
+      "wave": "triangle",
+      "freq": 300,
+      "dur": 0.08
+    },
+    "shoot_sniper": {
+      "wave": "sawtooth",
+      "freq": 880,
+      "dur": 0.05
+    },
+    "shoot_splash": {
+      "wave": "square",
+      "freq": 220,
+      "dur": 0.1
+    },
+    "shoot_frost": {
+      "wave": "sine",
+      "freq": 1200,
+      "dur": 0.06
+    },
+    "shoot_poison": {
+      "wave": "triangle",
+      "freq": 500,
+      "dur": 0.07
+    },
+    "hit": {
+      "wave": "square",
+      "freq": 180,
+      "dur": 0.04
+    },
+    "enemy_die": {
+      "wave": "sawtooth",
+      "freq": 150,
+      "dur": 0.12
+    },
+    "boss_enter": {
+      "wave": "sawtooth",
+      "freq": 80,
+      "dur": 0.4
+    },
+    "wave_start": {
+      "wave": "sine",
+      "freq": 660,
+      "dur": 0.15
+    },
+    "victory": {
+      "wave": "sine",
+      "freq": 880,
+      "dur": 0.3
+    },
+    "defeat": {
+      "wave": "sawtooth",
+      "freq": 110,
+      "dur": 0.4
+    },
+    "ui_click": {
+      "wave": "square",
+      "freq": 600,
+      "dur": 0.03
+    },
+    "upgrade_ok": {
+      "wave": "sine",
+      "freq": 990,
+      "dur": 0.12
+    },
+    "reroll_ok": {
+      "wave": "triangle",
+      "freq": 740,
+      "dur": 0.12
+    },
+    "endless_start": {
+      "freq": 196,
+      "wave": "triangle",
+      "dur": 0.28
+    },
+    "daily_start": {
+      "freq": 784,
+      "wave": "sine",
+      "dur": 0.2
+    },
+    "board": {
+      "freq": 523,
+      "wave": "triangle",
+      "dur": 0.15
+    },
+    "boss_wave": {
+      "freq": 98,
+      "wave": "square",
+      "dur": 0.25
+    }
+  }
+}

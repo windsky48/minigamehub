@@ -1,0 +1,33 @@
+{
+  "normal": {
+    "hp": 60,
+    "speed": 36,
+    "armor": 0,
+    "leak": 10,
+    "color": "#99ce69"
+  },
+  "fast": {
+    "hp": 44,
+    "speed": 68,
+    "armor": 0,
+    "reward": 8,
+    "leak": 10,
+    "color": "#ffa751"
+  },
+  "tank": {
+    "hp": 240,
+    "speed": 24,
+    "armor": 32,
+    "reward": 18,
+    "leak": 10,
+    "color": "#90a7bc"
+  },
+  "boss": {
+    "hp": 6000,
+    "speed": 21,
+    "armor": 20,
+    "reward": 150,
+    "leak": 50,
+    "color": "#e37bba"
+  }
+}

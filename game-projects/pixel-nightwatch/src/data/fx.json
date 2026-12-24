@@ -1,0 +1,31 @@
+{
+  "_comment": "时间单位秒，ms 每秒毫秒数，尺寸坐标像素，速度像素每秒，数量为个数",
+  "ms": 1000,
+  "lead": 1,
+  "banner": 1.5,
+  "slide": 0.25,
+  "shake": 2,
+  "shakeTime": 0.15,
+  "bossShake": 4,
+  "bossTime": 0.3,
+  "flight": 0.4,
+  "bounce": 0.18,
+  "jump": 3,
+  "min": 4,
+  "max": 6,
+  "fade": 0.3,
+  "limit": 80,
+  "speed": 48,
+  "coinX": 315,
+  "coinY": 11,
+  "coinSize": 4,
+  "chip": 3,
+  "screen": {
+    "width": 480,
+    "height": 270,
+    "bar": 23,
+    "step": 0.016666666666666666,
+    "maxDelta": 0.15,
+    "_comment": "width、height、bar 为像素，step 逻辑步长秒，maxDelta 每帧最多模拟秒数"
+  }
+}

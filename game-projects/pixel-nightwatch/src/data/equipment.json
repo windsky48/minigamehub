@@ -1,0 +1,164 @@
+{
+  "rarity": {
+    "white": {
+      "mult": 1,
+      "affixCount": 0,
+      "costMul": 1,
+      "affixRange": [
+        0.5,
+        1
+      ],
+      "name": "白",
+      "maxAffixes": 2,
+      "_comment": "mult 主属性倍率，affixCount 初始条数，maxAffixes 含星级总条数，costMul 费用倍率，affixRange 随机倍率上下界"
+    },
+    "green": {
+      "mult": 1.1,
+      "affixCount": 1,
+      "costMul": 1.2,
+      "affixRange": [
+        0.8,
+        1.4
+      ],
+      "name": "绿",
+      "maxAffixes": 3,
+      "_comment": "mult 主属性倍率，affixCount 初始条数，maxAffixes 含星级总条数，costMul 费用倍率，affixRange 随机倍率上下界"
+    },
+    "blue": {
+      "mult": 1.25,
+      "affixCount": 2,
+      "costMul": 1.5,
+      "affixRange": [
+        1,
+        1.8
+      ],
+      "name": "蓝",
+      "maxAffixes": 4,
+      "_comment": "mult 主属性倍率，affixCount 初始条数，maxAffixes 含星级总条数，costMul 费用倍率，affixRange 随机倍率上下界"
+    },
+    "purple": {
+      "mult": 1.5,
+      "affixCount": 3,
+      "costMul": 2,
+      "affixRange": [
+        1.4,
+        2.4
+      ],
+      "name": "紫",
+      "maxAffixes": 5,
+      "_comment": "mult 主属性倍率，affixCount 初始条数，maxAffixes 含星级总条数，costMul 费用倍率，affixRange 随机倍率上下界"
+    },
+    "orange": {
+      "mult": 1.8,
+      "affixCount": 4,
+      "costMul": 2.5,
+      "affixRange": [
+        1.8,
+        3
+      ],
+      "name": "橙",
+      "maxAffixes": 6,
+      "_comment": "mult 主属性倍率，affixCount 初始条数，maxAffixes 含星级总条数，costMul 费用倍率，affixRange 随机倍率上下界"
+    }
+  },
+  "baseStats": {
+    "weapon": 12,
+    "armor": 8,
+    "accessory": 10,
+    "_comment": "weapon 攻击百分比，armor 减伤百分比，accessory 基地生命点"
+  },
+  "affixPool": [
+    {
+      "stat": "critRate",
+      "base": 5,
+      "unit": "%",
+      "_comment": "暴击率"
+    },
+    {
+      "stat": "critDamage",
+      "base": 15,
+      "unit": "%",
+      "_comment": "暴击伤害"
+    },
+    {
+      "stat": "attackSpeed",
+      "base": 8,
+      "unit": "%",
+      "_comment": "攻速"
+    },
+    {
+      "stat": "penetration",
+      "base": 3,
+      "unit": "flat",
+      "_comment": "穿透"
+    },
+    {
+      "stat": "splashRange",
+      "base": 10,
+      "unit": "%",
+      "_comment": "溅射范围"
+    },
+    {
+      "stat": "bossDamage",
+      "base": 12,
+      "unit": "%",
+      "_comment": "首领增伤"
+    },
+    {
+      "stat": "damageReduce",
+      "base": 4,
+      "unit": "%",
+      "_comment": "减伤"
+    },
+    {
+      "stat": "baseHpMax",
+      "base": 15,
+      "unit": "flat",
+      "_comment": "基地生命"
+    },
+    {
+      "stat": "slowDuration",
+      "base": 10,
+      "unit": "%",
+      "_comment": "减速时长"
+    },
+    {
+      "stat": "poisonStacks",
+      "base": 1,
+      "unit": "flat",
+      "_comment": "中毒上限"
+    }
+  ],
+  "cost": {
+    "upgradeGoldBase": 100,
+    "upgradeGoldExp": 1.5,
+    "upgradeMatBase": 1,
+    "upgradeMatPerLevel": 0.5,
+    "starMatBase": 5,
+    "starMatExp": 2,
+    "rerollMatBase": 8,
+    "lockCostMul": 2,
+    "_comment": "upgradeGoldBase 金币基数，upgradeGoldExp 等级指数，upgradeMatBase 零件基数，upgradeMatPerLevel 每级零件，starMatBase 升星零件基数，starMatExp 星级指数，rerollMatBase 洗练零件，lockCostMul 每锁倍率"
+  },
+  "limits": {
+    "maxLevel": 20,
+    "maxStar": 5,
+    "maxHpBonus": 100,
+    "levelGrowth": 0.1,
+    "starGrowth": 0.2,
+    "unlockStars": [
+      3,
+      5
+    ],
+    "percent": 100,
+    "precision": 1,
+    "version": 5,
+    "_comment": "maxLevel 等级上限，maxStar 星上限，maxHpBonus 生命加成点数上限，levelGrowth 每级增幅，starGrowth 每星增幅，unlockStars 解锁星级，percent 百分制分母，precision 小数位数，version 存档版本"
+  },
+  "random": {
+    "multiplier": 1664525,
+    "offset": 1013904223,
+    "modulus": 4294967296,
+    "_comment": "线性同余生成器乘数、增量、模数，无单位"
+  }
+}
