@@ -33,7 +33,7 @@ boot();
 function start(config,record){
 let highest=Number(record?.highest)||0;
 W=config.canvas.width;H=config.canvas.height;canvas.width=W;canvas.height=H;canvas.style.aspectRatio=W+"/"+H;
-const {player,levels,meteor:rocks,fleet,boss:bossStats,supply:loot,effects:fx,upgrades:up}=config;
+const {economy,player,levels,meteor:rocks,fleet,boss:bossStats,supply:loot,effects:fx,upgrades:up}=config;
 function numeric(value){
  if(value && typeof value==='object')return Object.values(value).every(numeric);
  return Number.isFinite(value);
@@ -62,7 +62,7 @@ const poolWeights=Object.entries(ids).map(([key,id])=>{
  totalWeight+=weight;
  return {id,limit:totalWeight};
 });
-if(!totalWeight||!slots.length||!route.length||!(fleet.shotSeconds>0)||!(rocks.hpStep>0)||
+if(!Object.values(economy.prices).every(n=>n>0)||economy.discount<0||economy.discount>=1||economy.refreshCost<0||!totalWeight||!slots.length||!route.length||!(fleet.shotSeconds>0)||!(rocks.hpStep>0)||
  !Number.isInteger(fleet.waves)||fleet.waves<1||!Number.isInteger(up.choices)||up.choices<1)
  throw Error('游戏数值无效');
 const seen=new Set(), keys=new Set();
@@ -72,10 +72,10 @@ function modal(title,body,actions,choices=false){
  const box=el('overlay');
  box.style.display='grid';
  box.innerHTML='<section role="dialog" class="card"><h2>'+title+'</h2>'+body+
- '<div class="'+(choices?'choices':'')+'">'+actions.map(([label],i)=>
+ '<div class="'+(choices==='shop'?'shop':choices?'choices':'')+'">'+actions.map(([label],i)=>
  '<button class="'+(choices?'choice':i?'ghost':'')+'">'+label+'</button>').join('')+'</div></section>';
- box.querySelectorAll('button').forEach((button,i)=>button.onclick=actions[i][1]);
- box.querySelector('button').focus();
+ box.querySelectorAll('button').forEach((button,i)=>{button.disabled=!!actions[i][2];button.onclick=actions[i][1]});
+ box.querySelector('button:enabled').focus({preventScroll:true});
 }
 function resume(){
  el('overlay').style.display='none';playing=true;canvas.focus({preventScroll:true});
@@ -87,11 +87,11 @@ function info(i){
 function tutorial(i=0){
  const done=i===items.length-1;
  modal(`星际闪避　/　补给指南 ${i+1} · ${items.length}`,
- `<p>WASD、方向键或拖动移动 · 自动射击<br>击毁全部敌舰，等所有陨石被击碎或飞出屏幕后通关。<br>普通关共 ${fleet.waves} 波编队，每 ${levels.enhancedEvery} 关陨石生命变为 ${rocks.enhancedMultiplier} 倍。</p>`+info(i),
+ `<p>WASD、方向键或拖动移动 · 自动射击<br>击毁全部敌舰，等所有陨石被击碎或飞出屏幕后通关。<br>击毁目标赚星币，关后购买强化与维修。<br>普通关共 ${fleet.waves} 波编队，每 ${levels.enhancedEvery} 关陨石生命变为 ${rocks.enhancedMultiplier} 倍。</p>`+info(i),
  [[done?'开始作战':'下一件',()=>done?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
- s={level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,autoShield:false,damage:player.damage,ms:player.intervalMs,width:1,
+ s={coins:0,revive:false,bought:{},armor:player.armor,level:0,hp:player.lives,max:player.lives,armorMax:player.armor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
  rate:loot.chance,timers:Array(items.length).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
  if(guide)tutorial();
@@ -100,10 +100,11 @@ function stage(){
  s.level++;
  if(record!==undefined && s.level>highest){ highest=s.level; MiniGameHub.saveGame({highest}).catch(()=>{}); }
  s.x=W/2;s.y=H-player.spawnBottom;s.bank=0;s.hit=0;s.cool=0;
- s.shield ||= s.autoShield;
+ s.labels=[];s.hurt=false;s.lastKill=-Infinity;s.shop=null;
+ s.income={meteor:0,enemy:0,boss:0,combo:0};
  s.total=Math.min(levels.meteorLimit,levels.firstMeteorCount+(s.level-1)*levels.extraPerLevel+
   Math.floor(rand()*(levels.randomExtraMax+1)));
- s.armor=s.armorMax;s.enemies=[];s.enemyShots=[];s.boss=null;
+ s.enemies=[];s.enemyShots=[];s.boss=null;
  s.pending=s.total;s.spawn=0;s.rocks=[];s.shots=[];s.kills=0;
  s.enemyPending=s.level%levels.bossEvery?fleet.waves*slots.length:0;
  s.formation=null;
@@ -176,7 +177,7 @@ function updateFleet(dt){
  s.enemyShots=s.enemyShots.filter(b=>{
   b.y+=b.vy*dt;
   if(Math.hypot(b.x-s.x,b.y-s.y)>=player.bulletHitRadius)return b.y<H;
-  s.armor=Math.max(0,s.armor-b.damage);
+  s.hurt=true;s.armor=Math.max(0,s.armor-b.damage);
   s.hit=s.time+.36;
   return false;
  });
@@ -191,28 +192,112 @@ function speed(value,yes,no){
 }
 function boostSupply(bonus){s.rate=Math.min(loot.maxChance,s.rate*(1+bonus))}
 function expand(){s.max+=up.lives;s.hp+=up.lives}
-function complete(){
- const badge=s.level%levels.enhancedEvery===0&&rand()<loot.badgeChance;
- if(badge)s.drops.push({i:6,x:W/2,y:loot.badgeY});
- const pool=[
- ['生命扩容',`最大生命 +${up.lives}，回复 ${up.lives} 点`,expand],
- ['武器校准',`基础伤害 +${up.damage}`,()=>s.damage+=up.damage],
- ['脉冲加速',`基础间隔 −${up.intervalReductionMs/1000} 秒`,()=>s.ms-=up.intervalReductionMs],
- ['散布阵列',`子弹散布 +${pct(up.spreadBonus)}`,()=>s.width+=up.spreadBonus],
- ['护盾协议','每关开始获得一层护盾',()=>s.autoShield=true],
- ['补给协议',`刷新概率相对 +${pct(up.supplyBonus)}，最高 ${pct(loot.maxChance)}`,()=>boostSupply(up.supplyBonus)]
- ].filter((_,i)=>!(i===4&&s.autoShield||i===5&&s.rate>=loot.maxChance));
- const options=Array.from({length:Math.min(up.choices,pool.length)},()=>pool.splice(Math.floor(rand()*pool.length),1)[0]);
- function choose(){
-  modal('第 '+s.level+' 关完成','<p>击碎 '+s.kills+' / '+s.total+'　·　本局永久升级，选择一项'+
-   (badge?'<br>✦ 幸运徽章已出现，下一关在中央拾取。':'')+'</p>',
-   options.map(([name,desc,apply])=>['<b>'+name+'</b><br><span>'+desc+'</span>',()=>{
-    const accept=()=>{apply();stage()};
-    if(name==='脉冲加速')speed(interval(s.ms-up.intervalReductionMs),accept,choose);
-    else accept();
-   }]),true);
+function reward(kind,target){
+ const [min,max]=economy.rewards[kind];
+ const base=min+Math.floor(rand()*(max-min+1));
+ const combo=s.time-s.lastKill<=economy.comboSeconds?economy.comboBonus:0;
+ s.lastKill=s.time;
+ s.income[kind]+=base;
+ s.income.combo+=combo;
+ s.coins+=base+combo;
+ s.labels.push({x:clamp(target.x,55,W-55),y:Math.max(45,target.y),until:s.time+.8,
+  text:'+'+(base+combo)+(combo?' 连击':' 星币')});
+}
+function survive(){
+ if(!s.revive){
+  modal('飞船损毁',`<p>第 ${s.level} 关 · 剩余 ${s.coins} 星币<br>重开后星币与强化清零。</p>`,[['从第 1 关重开',()=>reset()]]);
+  return false;
  }
- choose();
+ s.revive=false;
+ s.hp=Math.max(1,s.hp);
+ s.armor=Math.max(1,s.armor);
+ s.enemyShots=[];
+ burst(s.x,s.y,'#ffe382',30);
+ s.labels.push({x:s.x,y:s.y,until:s.time+.8,text:'紧急复活'});
+ return true;
+}
+function complete(){
+ if(s.shop)return;
+ const enhanced=s.level%levels.enhancedEvery===0;
+ const badge=enhanced&&rand()<loot.badgeChance;
+ if(badge)s.drops.push({i:6,x:W/2,y:loot.badgeY});
+ const clear=Math.round((economy.clearBase+s.level*economy.clearStep)*(enhanced?economy.enhancedRatio:1));
+ const subtotal=Object.values(s.income).reduce((a,b)=>a+b,clear);
+ const perfect=s.hurt?0:Math.round(subtotal*economy.perfectBonus);
+ s.coins+=clear+perfect;
+ s.shop={badge,clear,perfect,total:subtotal+perfect,discount:enhanced?economy.discount:0,
+  sold:new Set(),refreshed:false,stock:[]};
+ stockShop();
+ showShop();
+}
+function stockShop(){
+ const pick=list=>list.splice(Math.floor(rand()*list.length),1)[0];
+ const regular=['damage','speed','life','spread','shield','supply'];
+ const rare=['full','armor','revive'];
+ const shop=s.shop;
+ const previous=shop.stock;
+ const available=regular.filter(id=>!shop.sold.has(id));
+ shop.stock=Array.from({length:Math.min(up.choices,available.length)},()=>{
+  const fresh=available.filter(id=>!previous.includes(id));
+  const id=pick(fresh.length?fresh:[...available]);
+  available.splice(available.indexOf(id),1);
+  return id;
+ });
+ shop.stock.push('repair',pick(rare.filter(id=>!previous.includes(id)&&!shop.sold.has(id))));
+}
+function price(id){
+ const growth=Math.min(economy.priceCap,1+(s.level-1)*economy.priceStep);
+ return Math.round(economy.prices[id]*growth*(1-s.shop.discount));
+}
+function goods(){
+ const repair=Math.ceil(s.armorMax*economy.repairFraction);
+ return {
+  damage:['火力校准',`伤害 ${s.damage} → ${s.damage+up.damage}`,()=>s.damage+=up.damage],
+  speed:['脉冲加速',`基础间隔减少 ${up.intervalReductionMs} ms`,()=>s.ms-=up.intervalReductionMs],
+  life:['生命扩容',`生命上限 +${up.lives}，回复 ${up.lives} 点`,expand],
+  spread:['散布阵列',`散布 +${pct(up.spreadBonus)}`,()=>s.width+=up.spreadBonus],
+  shield:['护盾模块','下一关抵挡一次撞击',()=>s.shield=true,s.shield&&'已有护盾'],
+  supply:['补给协议',`补给概率相对 +${pct(up.supplyBonus)}`,()=>boostSupply(up.supplyBonus),s.rate>=loot.maxChance&&'已达上限'],
+  repair:['修复装甲',`回复 ${pct(economy.repairFraction)} 装甲`,()=>s.armor=Math.min(s.armorMax,s.armor+repair),s.armor>=s.armorMax&&'装甲已满'],
+  full:['完整维修','装甲恢复至上限',()=>s.armor=s.armorMax,s.armor>=s.armorMax&&'装甲已满'],
+  armor:['装甲扩容',`上限 +${economy.armorBonus}，不回血`,()=>s.armorMax+=economy.armorBonus],
+  revive:['紧急复活','本局抵挡一次致命伤',()=>s.revive=true,s.bought.revive&&'本局已购']
+ };
+}
+function showShop(message=''){
+ const {shop,income}=s;
+ const next=s.level+1;
+ const type=next%levels.bossEvery===0?'Boss 关':next%levels.enhancedEvery===0?'加强关':'普通关';
+ const catalog=goods();
+ const actions=shop.stock.map(id=>{
+  const [name,desc,apply,blocked]=catalog[id];
+  const cost=price(id);
+  const reason=shop.sold.has(id)?'已售出':blocked||(cost>s.coins?'余额不足':'');
+  const label=`<b>${name}</b><small>${desc}</small><strong>✦ ${cost}</strong><small>${reason||'购后剩 '+(s.coins-cost)}</small>`;
+  return [label,()=>{
+   const buy=()=>{
+    if(reason||shop.sold.has(id)||s.coins<cost)return;
+    apply();
+    s.coins-=cost;
+    shop.sold.add(id);
+    s.bought[id]=(s.bought[id]||0)+1;
+    showShop('已购买 '+name);
+   };
+   if(id==='speed')speed(interval(s.ms-up.intervalReductionMs),buy,()=>showShop());
+   else buy();
+  },!!reason];
+ });
+ const fee=economy.refreshCost;
+ actions.push([shop.refreshed?'已刷新':'刷新货架 · '+fee,()=>{
+  if(shop.refreshed||s.coins<fee)return;
+  s.coins-=fee;shop.refreshed=true;stockShop();showShop('货架已更新');
+ },shop.refreshed||s.coins<fee]);
+ actions.push([`进入第 ${next} 关 · ${type} →`,stage]);
+ modal(`第 ${s.level} 关完成　+ ${shop.total} 星币`,
+  `<div class="receipt">陨石 +${income.meteor}　敌舰 +${income.enemy}　Boss +${income.boss}　连击 +${income.combo}　通关 +${shop.clear}　无伤 +${shop.perfect}</div>
+   <div class="balance">补给站 ${shop.discount?'· 商品减免 '+pct(shop.discount):''}<strong>✦ ${s.coins} 星币</strong></div>
+   <div>生命 ${s.hp}/${s.max}　装甲 ${Math.ceil(s.armor)}/${s.armorMax}　${shop.badge?'下一关有幸运徽章':''}</div>
+   <div class="receipt" role="status">${message||'可购买多件或直接出发。装甲跨关保留，重开清空星币与强化。'}</div>`,actions,'shop');
 }
 function pickup(i){
  function accept(){
@@ -267,7 +352,7 @@ function step(dt){
  fire(dt);
  for(const r of s.rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.angle+=dt*r.vx/40}
  updateFleet(dt);
- if(!s.armor)return modal('装甲耗尽','<p>任务失败</p>',[['从第 1 关重开',()=>reset()]]);
+ if(!s.armor&&!survive())return;
  s.shots=s.shots.filter(b=>{
   b.x+=b.vx*dt;b.y-=b.vy*dt;
   const r=s.rocks.find(r=>r.hp>0&&Math.hypot(b.x-r.x,b.y-r.y)<r.r+player.bulletRadius);
@@ -277,6 +362,7 @@ function step(dt){
    e.hp-=b.damage;
    burst(b.x,b.y,b.color,e.hp<=0?20:5);
    if(e.hp<=0){
+    reward(e.boss?'boss':'enemy',e);
     if(e.boss)s.boss=null;
     else s.enemies.splice(s.enemies.indexOf(e),1);
    }
@@ -284,7 +370,7 @@ function step(dt){
   }
   r.hp-=b.damage;
   burst(b.x,b.y,b.color,5);
-  if(r.hp<=0){s.kills++;burst(r.x,r.y,'#ffbb79',18)}
+  if(r.hp<=0){s.kills++;reward('meteor',r);burst(r.x,r.y,'#ffbb79',18)}
   return false;
  });
  s.rocks=s.rocks.filter(r=>r.hp>0&&r.y+r.r>=0&&r.y-r.r<=H&&r.x+r.r>=0&&r.x-r.r<=W);
@@ -300,7 +386,7 @@ function step(dt){
   r.contact=true;s.hit=s.time+.36;
   burst(s.x,s.y,s.shield?'#76ffff':'#ff6745',24);
   if(s.shield)s.shield=false;
-  else if(--s.hp===0)return modal('飞船损毁','<p>第 '+s.level+' 关 · 本关击碎 '+s.kills+' 颗陨石<br>重开将清空本局升级和道具。</p>',[['从第 1 关重开',()=>reset()]]);
+  else {s.hurt=true;if(--s.hp===0&&!survive())return;}
  }
  if(!s.pending&&!s.rocks.length&&!s.enemyPending&&!s.enemies.length&&!s.boss)complete();
 }
@@ -423,6 +509,14 @@ function draw(){
  pilot();
  for(const f of s.fx){ctx.globalAlpha=Math.min(1,f.life*4);circle(f.x,f.y,2,f.color)}
  ctx.globalAlpha=1;
+ s.labels=s.labels.filter(label=>label.until>s.time);
+ ctx.font='bold 17px system-ui';ctx.fillStyle='#ffe48a';ctx.strokeStyle='#151328';ctx.lineWidth=3;
+ for(const label of s.labels){
+  const y=label.y-40*(.8-label.until+s.time);
+  ctx.strokeText(label.text,label.x,y);ctx.fillText(label.text,label.x,y);
+ }
+ ctx.lineWidth=1;
+ el('coins').textContent='✦ '+s.coins+(s.revive?' · 复活':'');
  el('level').textContent=s.level+' / 最高 '+highest+(s.level%levels.enhancedEvery?'':' · 加强关');
  el('hp').textContent=s.hp+' / '+s.max+(s.shield?' ◈ 护盾':'');if(el('armor'))el('armor').textContent=Math.ceil(s.armor)+' / '+s.armorMax;
  el('count').textContent=(s.pending+s.rocks.length)+' / '+s.total+' · 敌舰 '+(s.boss?1:s.enemyPending+s.enemies.length);

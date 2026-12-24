@@ -10,6 +10,19 @@ body{background:radial-gradient(ellipse at 25% 30%,#172a54,transparent 60%),#050
 .emblem{display:inline-grid;place-items:center;width:76px;height:76px;border:2px solid;border-radius:26px;font:bold 46px system-ui;box-shadow:0 0 36px -10px currentColor,inset 0 0 30px -15px currentColor;margin:16px}
 .sub,small{letter-spacing:1px}#restart{background:#142649;color:#bdeaff;border:1px solid #385796}
 @media(max-width:620px){header .sub{display:none}.hud{display:grid;grid-template-columns:repeat(3,1fr)}.stat:last-child{grid-column:1/-1}.card{padding:14px}}
-</style></head><body><main><header><div><h1>✦ 星际闪避</h1><div class="sub">深空战役 / METEOR FRONT</div></div><button id="restart">重新开始</button></header><div class="hud"><div class="stat"><small>关卡</small><b id="level">1</b></div><div class="stat"><small>飞船生命</small><b id="hp">1 / 1</b></div><div class="stat"><small>陨石 / 敌舰</small><b id="count">0</b></div><div class="stat"><small>装甲血条</small><b id="armor">200 / 200</b></div><div class="stat"><small>增益</small><b id="buff">—</b></div></div><canvas id="game" width="960" height="540" tabindex="0"></canvas><div class="help">WASD / 方向键移动 · 自动射击 · 无盾撞击扣 1 点生命 · 拖动也可移动</div></main><div id="overlay" class="overlay"></div>
+.card:has(.shop){width:min(740px,100%);padding:18px}
+#coins,.balance strong,.shop strong{color:#ffda78}
+.balance{display:flex;justify-content:space-between;font-size:18px;font-weight:700;padding:12px 0;border-top:1px solid #395077}
+.receipt{font-size:13px;color:#afc5ed;margin:8px 0;line-height:1.7}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shop button.choice{padding:10px 12px;line-height:1.5}
+.shop small{display:block;color:#bdd0ef;letter-spacing:0}
+.shop strong{font-size:17px}
+.shop button:disabled{opacity:.55;cursor:default;transform:none;border-color:#39486a}
+.shop button:nth-last-child(3){border-color:#ab89fc}
+.shop button:nth-last-child(2){text-align:center;color:#8feaff}
+.shop button:last-child{grid-column:1/-1;background:#69eaff;color:#091634;text-align:center}
+@media(max-width:620px){.shop{grid-template-columns:repeat(2,1fr)}.stat{min-width:0}.stat b{font-size:13px}.card:has(.shop){padding:10px}.shop button.choice{padding:7px}}
+</style></head><body><main><header><div><h1>✦ 星际闪避</h1><div class="sub">深空战役 / METEOR FRONT</div></div><button id="restart">重新开始</button></header><div class="hud"><div class="stat"><small>关卡</small><b id="level">1</b></div><div class="stat"><small>飞船生命</small><b id="hp">1 / 1</b></div><div class="stat"><small>陨石 / 敌舰</small><b id="count">0</b></div><div class="stat"><small>装甲血条</small><b id="armor">200 / 200</b></div><div class="stat"><small>星币</small><b id="coins">✦ 0</b></div><div class="stat"><small>增益</small><b id="buff">—</b></div></div><canvas id="game" width="960" height="540" tabindex="0"></canvas><div class="help">WASD / 方向键移动 · 自动射击 · 无盾撞击扣 1 点生命 · 拖动也可移动</div></main><div id="overlay" class="overlay"></div>
 <script src="/sdk/minigamehub.js"></script><script src="game.js"></script></body></html>
 
