@@ -41,9 +41,10 @@ function numeric(value){
 }
 if(!numeric(config))throw Error('配置项必须是数值');
 const {slots,route}=fleet;
-const startingArmor=window.hubPersonal?.armor ?? player.armor;
+let startingArmor=window.hubPersonal?.armor ?? player.armor;
 // Enemy scaling follows regular armor upgrades, independently of the private starting value.
-function enemyArmorBase(){return player.armor+(s.armorMax-startingArmor);}
+let armorAdjustment=0;
+function enemyArmorBase(){return player.armor+(s.armorMax-startingArmor)+armorAdjustment;}
 const playerSpeed=player.speed, enemySpeed=playerSpeed*fleet.speedRatio;
 const pct=n=>Number((n*100).toFixed(4))+'%';
 const items=[
@@ -79,7 +80,7 @@ function modal(title,body,actions,choices=false){
  '<div class="'+(choices==='shop'?'shop':choices?'choices':'')+'">'+actions.map(([label],i)=>
  '<button class="'+(choices?'choice':i?'ghost':'')+'">'+label+'</button>').join('')+'</div></section>';
  box.querySelectorAll('button').forEach((button,i)=>{button.disabled=!!actions[i][2];button.onclick=actions[i][1]});
- box.querySelector('button:enabled').focus({preventScroll:true});
+ if(!window.personalGame?.paused)box.querySelector('button:enabled').focus({preventScroll:true});
 }
 function resume(){
  el('overlay').style.display='none';playing=true;canvas.focus({preventScroll:true});
@@ -95,6 +96,7 @@ function tutorial(i=0){
  [[done?'开始作战':'下一件',()=>done?resume():tutorial(i+1)],['跳过教程',resume]]);
 }
 function reset(guide=false){
+ armorAdjustment=0;
  s={coins:window.hubPersonal?.coins ?? 0,revive:false,bought:{},armor:startingArmor,level:0,hp:player.lives,max:player.lives,armorMax:startingArmor,shield:false,damage:player.damage,ms:player.intervalMs,width:1,
  rate:loot.chance,timers:Array(items.length).fill(0),supply:0,drops:[],fx:[],time:0,hit:0};
  stage();
@@ -545,7 +547,7 @@ el('restart').onclick=()=>reset();
 function frame(now){
  let remaining=Math.min(.1,(now-last)/1000);
  last=now;
- while(playing&&remaining>1e-9){
+ while(playing&&!window.personalGame?.paused&&remaining>1e-9){
   const dt=Math.min(remaining,1/120);
   step(dt);remaining-=dt;
  }
@@ -564,6 +566,35 @@ window.addEventListener('message',event=>{
  }
  event.ports[0]?.postMessage(true);
 });
-reset(true);
+const personal=window.personalGame;
+const saved=personal?.progress;
+if(saved){
+ s=saved.state;
+ highest=saved.highest;
+ armorAdjustment=saved.armorBonus-(s.armorMax-startingArmor);
+ for(const item of saved.seen)seen.add(item);
+ if(s.lastKill===null)s.lastKill=-Infinity;
+ if(s.shop){
+  s.shop.sold=new Set(s.shop.sold);
+  showShop();
+ }else modal('专属存档',`<p>第 ${s.level} 关 · ${s.coins} 星币</p>`,[['继续作战',resume]]);
+}else reset(true);
+personal?.attach({
+ current:()=>({coins:s.coins,lives:s.hp,armor:Math.ceil(s.armor),damage:s.damage}),
+ apply(key,value){
+  if(key==='armor'){
+   armorAdjustment+=s.armorMax-startingArmor;
+   startingArmor=s.armor=s.armorMax=value;
+  }else if(key==='lives')player.lives=s.hp=s.max=value;
+  else if(key==='damage')player.damage=s.damage=value;
+  else if(key==='coins')s.coins=value;
+  if(s.shop)showShop();
+ },
+ snapshot(){
+  if(!s.hp || !s.armor)return null;
+  const shop=s.shop && {...s.shop,sold:[...s.shop.sold]};
+  return {state:{...s,shop},highest,seen:[...seen],armorBonus:enemyArmorBase()-player.armor};
+ }
+});
 requestAnimationFrame(frame);
 }

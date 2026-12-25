@@ -1,4 +1,5 @@
 import {accountStore,isAdmin,json,read} from '../../server/account.mjs';
+import {getStore} from '@edgeone/pages-blob';
 
 const towerDamageFields = [
   ['sniper','狙击',[20,38,62]],
@@ -37,7 +38,21 @@ function settingsFor(schema, saved) {
   }));
 }
 
-async function privateGame(env,game,values){
+const liveGames = new Set(['star-dodge','pixel-nightwatch']);
+
+function validProgress(game, progress) {
+  if (game==='pixel-nightwatch') {
+    return Number.isFinite(progress?.gold) && Number.isFinite(progress.parts) &&
+      Array.isArray(progress.bag?.items) && !!progress.levelStars;
+  }
+  const state=progress?.state;
+  return Number.isInteger(state?.level) && state.level>0 && state.hp>0 && state.armor>0 &&
+    Number.isFinite(progress.armorBonus) && Array.isArray(progress.seen) &&
+    ['timers','shots','rocks','enemyShots','drops','enemies','labels','fx'].every(k=>Array.isArray(state[k])) &&
+    (!state.shop || (Array.isArray(state.shop.sold) && Array.isArray(state.shop.stock)));
+}
+
+async function privateGame(env,game,values,progress){
   const base='/games/'+game+'/';
   const source=await fetch(new URL(base+'index.html',env.SITE_URL),{redirect:'error'});
   if(!source.ok) return json('游戏入口暂不可用',502);
@@ -46,7 +61,10 @@ async function privateGame(env,game,values){
   const bootstrap='<base href="'+base+'"><script>const privateStore=new Map();'+
     'Object.defineProperty(window,"localStorage",{value:{getItem:k=>privateStore.get(k)??null,'+
     'setItem:(k,v)=>privateStore.set(k,String(v)),removeItem:k=>privateStore.delete(k),clear:()=>privateStore.clear()}});'+
-    'window.hubPersonal='+JSON.stringify(values)+';</script>';
+    'window.hubPersonal='+JSON.stringify(values)+';</script>'+
+    (liveGames.has(game) ? '<script type="application/json" id="personal-data">'+
+      JSON.stringify({game,schema:fields[game],progress}).replaceAll('<','\\u003c')+
+      '</script><script src="/sdk/personal-game.js"></script>' : '');
   const html=await source.text();
   if(!/<html\b[^>]*>/i.test(html)) return json('游戏入口格式无效',502);
   const page=html.replace(/<html\b[^>]*>/i,tag=>tag+bootstrap);
@@ -61,15 +79,33 @@ export async function onRequest(context){
   const url=new URL(request.url), game=url.searchParams.get('game');
   if(!Object.hasOwn(fields,game)) return json('未知游戏',404);
   const schema=fields[game],store=accountStore(),key='tuning/'+player.sub+'/'+game;
+  const slot=url.searchParams.get('slot')==='1';
+  const live=liveGames.has(game);
+  if(slot && !live)return json('不支持专属存档',400);
+  const saves=live && getStore({name:'player-saves',consistency:'strong'});
+  const saveKey=player.sub+'/private/'+game;
   if(request.method==='GET'){
+    const play=url.searchParams.get('play')==='1';
+    const saved=live && (slot || !play) && await saves.get(saveKey,{type:'json'});
+    if(slot){
+      if(!saved || !validProgress(game,saved.progress))return json('暂无可用的专属存档',404);
+      return privateGame(env,game,settingsFor(schema,saved.values),saved.progress);
+    }
     const values=settingsFor(schema,await store.get(key,{type:'json'}));
-    return url.searchParams.get('play')==='1'?privateGame(env,game,values):json({schema,values});
+    return play?privateGame(env,game,values):json({schema,values,live,hasSave:!!saved});
   }
   if(request.method!=='PUT' || request.headers.get('origin')!==new URL(env.SITE_URL).origin) return json('来源无效',403);
-  const body=await request.json().catch(()=>null);
+  const raw=await request.text();
+  if(Buffer.byteLength(raw)>512*1024)return json('存档过大',413);
+  let payload;
+  try{payload=JSON.parse(raw);}catch{return json('格式无效',400);}
+  const body=slot?payload?.values:payload;
   if(!body || typeof body!=='object' || Array.isArray(body))return json('参数无效',400);
   const values=settingsFor(schema,body);
   if(Object.keys(body).length!==schema.length || schema.some(([field])=>body[field]!==values[field]))return json('参数超出范围',400);
-  await store.setJSON(key,values);
+  if(slot){
+    if(!validProgress(game,payload.progress))return json('进度无效',400);
+    await saves.setJSON(saveKey,{values,progress:payload.progress});
+  }else await store.setJSON(key,values);
   return json(true);
 }
