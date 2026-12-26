@@ -27,7 +27,7 @@ export async function library(player:string|null, game:string, action?:boolean|'
 }
 
 export async function readSave(player:string|null,game:string) {
-  if(!['star-dodge','color-pairs'].includes(game)) return null;
+  if(!['star-dodge','color-pairs','ward-zero'].includes(game)) return null;
   if(!player) return await get('guest/'+game) ?? null;
   const r=await fetch('/api/save?game='+game,{cache:'no-store',headers:{'x-player':player}});
   if(!r.ok) throw Error('存档读取失败');

@@ -1,0 +1,88 @@
+'use strict';
+const storage = window.parent !== window ? window.MiniGameHub : {
+ loadGame:()=>JSON.parse(localStorage.getItem('ward-zero/v1') || 'null'),
+ saveGame:data=>localStorage.setItem('ward-zero/v1',JSON.stringify(data))
+};
+let archive={version:1,highest:0,current:0,slots:{}};
+let writable=false, loading=true, writing=false, pending=null;
+let opened=[], nextCheckpoint=0;
+const note=text=>{el('storageNote').textContent=text};
+async function flush(){
+ if(writing||!writable)return;
+ writing=true;
+ try{
+  while(pending){
+   const data=pending;pending=null;
+   try{await storage.saveGame(data)}
+   catch{pending=pending||data;note('保存失败，下次存档时重试');return}
+  }
+  note('进度已保存');
+ }finally{writing=false}
+}
+function persist(){
+ if(writable){pending=JSON.parse(JSON.stringify(archive));void flush()}
+}
+function checkpoint(){
+ archive.current=stage;
+ archive.slots[stage]={watcher:{x:watcher.x,y:watcher.y},x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
+ nextCheckpoint=elapsed+10;
+ persist();
+}
+function finishStage(){
+ archive.highest=Math.max(archive.highest,stage+1);
+ delete archive.slots[stage];
+ archive.current=Math.min(stage+1,levels.length-1);
+ archive.carryTime=stage<levels.length-1?elapsed:0;
+ persist();
+}
+function launch(index){
+ enterStage(index);
+ elapsed=index===archive.current?(archive.carryTime||0):0;
+ const slot=archive.slots[index];
+ if(slot){
+  for(const [col,row] of slot.opened){if(map[row]?.[col]==='D')unlockDoor(col,row,true)}
+  x=slot.x;y=slot.y;angle=slot.angle;elapsed=slot.elapsed;stamina=slot.stamina;
+  exhausted=slot.exhausted;pieces=slot.pieces.map(p=>({...p}));joined=slot.joined;hasKey=slot.hasKey;spawnWatcher(slot.watcher);
+ }
+ checkpoint();screen('play');
+}
+function home(){
+ screen('home');
+ el('title').textContent='暗域迷宫';
+ el('message').textContent=archive.highest===5?'五关均已逃离。选择关卡可再次探索。':'搜寻钥匙，找到绿灯出口。守望者在走廊里徘徊；它能看见你，也能听见奔跑的脚步。';
+ const index=archive.current;
+ el('go').textContent=archive.slots[index]?'继续探索 · '+levels[index].name:
+ archive.highest===0?'进入地下病区　→':'进入'+levels[index].name+'　→';
+}
+function selectStage(){
+ screen('select');
+ el('title').textContent='关卡选择';
+ el('message').textContent='通过当前关卡后，下一关将解锁。';
+ const list=el('stageList');list.replaceChildren();
+ levels.forEach((level,index)=>{
+  const button=document.createElement('button');
+  button.disabled=index>archive.highest;
+  const status=button.disabled?'未解锁':archive.slots[index]?'继续探索':index<archive.highest?'已通关':'已解锁';
+  button.textContent=(index+1)+'　'+level.name+'　·　'+status;
+  button.onclick=()=>launch(index);list.append(button);
+ });
+}
+async function readArchive(){
+ loading=true;el('retry').hidden=true;el('go').disabled=true;el('selectStage').disabled=true;
+ note('正在读取进度…');
+ try{
+  const data=await storage.loadGame();
+  if(data!==null&&data!==undefined){
+   if(data.version!==1||!Number.isInteger(data.highest)||data.highest<0||data.highest>5||
+     !Number.isInteger(data.current)||data.current<0||data.current>Math.min(4,data.highest)||!data.slots)throw Error();
+   archive=data;
+  }
+  writable=true;note('进度会自动保存');
+ }catch{note('存档读取失败，可重试或临时游玩');el('retry').hidden=false}
+ finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;home()}
+}
+el('retry').onclick=readArchive;
+el('selectStage').onclick=selectStage;
+el('home').onclick=()=>{if(state==='pause')checkpoint();home()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')screen('pause')});
+enterStage(0);home();void readArchive();requestAnimationFrame(frame);

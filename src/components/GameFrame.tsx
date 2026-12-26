@@ -14,7 +14,7 @@ export default function GameFrame({ slug, title }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const game = frame.current;
-    if (!game || !["color-pairs","star-dodge"].includes(slug)) return;
+    if (!game || !["color-pairs","star-dodge","ward-zero"].includes(slug)) return;
     const disconnect = connectGame(game, slug, setSaveStatus);
     game.src = "/games/"+slug+"/index.html"+(slug==="star-dodge"?"#hub":"");
     return disconnect;
@@ -109,7 +109,7 @@ export default function GameFrame({ slug, title }: Props) {
       <PersonalGame key={slug} game={slug} />
       <iframe
         title={`${title}游戏`}
-        src={["star-dodge","color-pairs"].includes(slug) ? undefined : `/games/${slug}/index.html`}
+        src={["star-dodge","color-pairs","ward-zero"].includes(slug) ? undefined : `/games/${slug}/index.html`}
         ref={frame}
         loading="lazy"
         // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。

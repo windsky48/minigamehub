@@ -1,0 +1,91 @@
+'use strict';
+let watcher;
+const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+function routesFrom(col,row,throughDoors=false){
+ const width=map[0].length,start=row*width+col;
+ const parent=new Int32Array(width*map.length).fill(-1),cells=[start];
+ parent[start]=start;
+ for(let i=0;i<cells.length;i++){
+  const cell=cells[i],a=cell%width,b=Math.floor(cell/width);
+  for(const [dx,dy] of directions){
+   const u=a+dx,v=b+dy,id=v*width+u;
+   if(parent[id]!==-1||(solid(u,v)&&!(throughDoors&&map[v][u]==='D')))continue;
+   parent[id]=cell;cells.push(id);
+  }
+ }
+ return {cells,parent};
+}
+function spawnWatcher(saved){
+ const width=map[0].length;
+ const {cells}=routesFrom(Math.floor(x),Math.floor(y),true);
+ const cell=cells.find(id=>map[Math.floor(id/width)][id%width]==='.' && Math.hypot(id%width+.5-x,Math.floor(id/width)+.5-y)>=14) ?? cells[cells.length-1];
+ watcher={x:cell%width+.5,y:Math.floor(cell/width)+.5,path:[],alert:0,think:0,target:null};
+ if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&['.','E'].includes(map[Math.floor(saved.y)]?.[Math.floor(saved.x)])){
+  watcher.x=saved.x;watcher.y=saved.y;
+ }
+}
+function seesPlayer(){
+ const dx=x-watcher.x,dy=y-watcher.y;
+ const steps=Math.ceil(Math.hypot(dx,dy)*12);
+ for(let i=1;i<steps;i++)if(solid(watcher.x+dx*i/steps,watcher.y+dy*i/steps))return false;
+ return true;
+}
+function planWatcher(){
+ const w=watcher,width=map[0].length;
+ const {cells,parent}=routesFrom(Math.floor(w.x),Math.floor(w.y));
+ let end=w.target;
+ if(end===null||parent[end]<0)end=cells[Math.floor(Math.random()*cells.length)];
+ const path=[];
+ while(parent[end]!==end){path.push(end);end=parent[end]}
+ // Return to the current tile centre before turning into another corridor.
+ path.push(end);w.path=path.reverse();
+}
+function moveWatcher(dt,running){
+ const w=watcher,distance=Math.hypot(w.x-x,w.y-y);
+ w.alert=Math.max(0,w.alert-dt);w.think-=dt;
+ if(w.think<=0){
+  w.think=.35;
+  if((distance<9&&seesPlayer())||(running&&distance<12)){
+   const target=Math.floor(y)*map[0].length+Math.floor(x);
+   if(w.target!==target){w.target=target;planWatcher()}
+   w.alert=3.5;
+  }else if(!w.alert&&w.target!==null){w.target=null;w.path=[]}
+ }
+ if(!w.path.length&&w.target===null)planWatcher();
+ if(w.path.length){
+  const id=w.path[0],width=map[0].length;
+  const dx=id%width+.5-w.x,dy=Math.floor(id/width)+.5-w.y,len=Math.hypot(dx,dy);
+  const step=Math.min(len,dt*(w.alert?2.65:1.35));
+  if(len){w.x+=step*dx/len;w.y+=step*dy/len}
+  if(len===step)w.path.shift();
+ }
+ if(Math.hypot(w.x-x,w.y-y)<.53&&seesPlayer()){
+  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
+  stamina=100;exhausted=false;spawnWatcher();checkpoint();screen('caught');
+ }
+}
+const watcherArt=document.createElement('canvas');
+watcherArt.width=48;watcherArt.height=80;
+{
+ const g=watcherArt.getContext('2d');
+ function shape(color,points){
+  g.fillStyle=color;g.beginPath();g.moveTo(...points[0]);
+  for(const p of points.slice(1))g.lineTo(...p);
+  g.closePath();g.fill();
+ }
+ shape('#131514',[[17,24],[31,22],[38,30],[46,60],[41,56],[34,41],[34,60],[31,77],[26,78],[25,62],[20,77],[15,79],[17,55],[12,43],[5,62],[2,64],[8,34]]);
+ shape('#3f433a',[[10,36],[18,24],[29,24],[34,29],[29,42],[33,58],[26,53],[19,61],[13,48]]);
+ shape('#918d79',[[17,6],[26,3],[32,8],[31,18],[25,25],[20,22],[16,14]]);
+ g.fillStyle='#201f1b';g.fillRect(17,11,13,4);g.fillRect(22,19,5,2);
+ g.fillStyle='#ffae71';g.fillRect(19,12,2,1);g.fillRect(26,12,2,1);
+}
+function drawWatcher(dx,dy,plane,t){
+ const rx=watcher.x-x,ry=watcher.y-y,depth=rx*dx+ry*dy;
+ if(depth<.12)return;
+ const w=canvas.width,h=canvas.height,height=h*.68/depth,width=height*.6;
+ const left=w*.5*(1+(ry*dx-rx*dy)/(depth*plane))-width/2;
+ const top=h*.5+h*.36/depth-height+Math.sin(t*.009)*height*.012;
+ for(let i=Math.max(0,Math.ceil(left));i<w&&i<left+width;i++){
+  if(depth<wallDepth[i])ctx.drawImage(watcherArt,Math.floor((i-left)*48/width),0,1,80,i,top,1,height);
+ }
+}

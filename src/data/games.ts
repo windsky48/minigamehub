@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "ward-zero",
+    title: "暗域迷宫",
+    description: "举起手电，穿过地下病区、泵站、矿井、冷库与地铁，寻找五座迷宫的出口。",
+    cover: "/games/ward-zero/cover.png",
+    tags: ["恐怖", "3D迷宫"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-26",
+    status: "published",
+  },
+  {
     slug: "dawn-route",
     title: "黎明疏运线",
     description: "派遣近战队员守住指挥车，拆除路障，打通十站疏运线路。",
