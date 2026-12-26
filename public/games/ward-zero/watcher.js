@@ -61,7 +61,7 @@ function moveWatcher(dt,running){
  }
  if(Math.hypot(w.x-x,w.y-y)<.53&&seesPlayer()){
   x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
-  stamina=100;exhausted=false;spawnWatcher();checkpoint();screen('caught');
+  stamina=100;exhausted=false;spawnWatcher();checkpoint();captureStarted=last;screen('capture');
  }
 }
 const watcherArt=document.createElement('canvas');
@@ -88,4 +88,43 @@ function drawWatcher(dx,dy,plane,t){
  for(let i=Math.max(0,Math.ceil(left));i<w&&i<left+width;i++){
   if(depth<wallDepth[i])ctx.drawImage(watcherArt,Math.floor((i-left)*48/width),0,1,80,i,top,1,height);
  }
+}
+
+const reducedScareMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let captureStarted=0;
+
+function drawCapture(t){
+ const age=Math.max(0,(t-captureStarted)/1000);
+ const still=reducedScareMotion.matches;
+ const rush=still?1:1-Math.pow(1-Math.min(1,age/.29),3);
+ const w=canvas.width,h=canvas.height;
+ const size=Math.min(w*1.8,h*1.8)*(.21+.79*rush);
+ ctx.save();
+ ctx.fillStyle='#090b09';ctx.fillRect(0,0,w,h);
+ const recoil=still?0:Math.sin(age*52)*Math.exp(-age*9);
+ ctx.translate(w/2+size*.045*recoil,h*.46);
+ ctx.scale(size/128,size/128);
+ ctx.rotate(-.07+recoil*.08);
+ function oval(cx,cy,rx,ry,color,tilt=0){
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,tilt,0,Math.PI*2);ctx.fill();
+ }
+ oval(0,54,53,31,'#242922');
+ const bone=ctx.createLinearGradient(-44,-15,44,20);
+ bone.addColorStop(0,'#272d27');bone.addColorStop(.38,'#9b9c82');
+ bone.addColorStop(.60,'#777b69');bone.addColorStop(1,'#222920');
+ oval(0,-1,39,54,bone);
+ oval(-19,-12,15,9,'#111510',.21);oval(17,-14,14,10,'#111510',-.30);
+ oval(-17,-11,3,1.6,'#ffad66');oval(15,-13,2.8,1.7,'#ffad66');
+ oval(-22,4,10,4,'#555b4c',.57);oval(23,3,9,4,'#454c40',-.55);
+ oval(-3,4,4,3,'#32392e');oval(4,3,3,2,'#32392e');
+ const jaw=11+9*rush;
+ oval(1,28,12,jaw,'#34392d');oval(1,27,9.8,jaw-2,'#0c0e0b');
+ ctx.fillStyle='#acaa89';
+ for(let i=0;i<5;i++){
+  const tx=-7+i*3.4,ty=29-jaw+Math.abs(i-2)*.9;
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+3,ty);ctx.lineTo(tx+1,ty+4+i%2);ctx.fill();
+ }
+ ctx.restore();
+ if(age>.59){ctx.fillStyle='rgba(5,7,5,'+Math.min(1,(age-.59)/.27)+')';ctx.fillRect(0,0,w,h)}
+ if(age>=.9)screen('caught');
 }

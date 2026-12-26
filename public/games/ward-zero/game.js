@@ -352,7 +352,8 @@ function screen(next){
  state=next;touchRun=false;keys.clear();fingers.clear();look=null;
  const play=state==='play';document.body.classList.toggle('menu',!play);
  if(play)mazeAudio.start();else mazeAudio.stop();
- el('panel').hidden=play;el('pause').hidden=!play;el('pad').hidden=!play||!touch;
+ document.body.classList.toggle('capturing',next==='capture');
+ el('panel').hidden=play||next==='capture';el('pause').hidden=!play;el('pad').hidden=!play||!touch;
  el('hint').textContent=touch?(play?'滑动转向　':'方向键移动 · 滑动转向'):'WASD 移动 · Shift 跑步 · ← → 转向';
  el('goal').hidden=!play;el('energy').hidden=!play;
  el('openRoom').hidden=!play||!nearbyDoor();
@@ -449,6 +450,7 @@ function frame(t){
   if(state==='play')moveWatcher(dt,sprinting&&distance>0);
   if(state==='play'&&elapsed>=nextCheckpoint)checkpoint();
  }
- render(t);updateRadar?.();requestAnimationFrame(frame);
+ if(state==='capture')drawCapture(t);else render(t);
+ updateRadar?.();requestAnimationFrame(frame);
 }
 
