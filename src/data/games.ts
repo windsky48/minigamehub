@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "cat-closet",
+    title: "猫咪试衣间",
+    description: "挑选头饰、服装和配件，为猫咪搭配出门造型。",
+    cover: "/games/cat-closet/orange-tabby.jpg",
+    tags: ["休闲", "换装"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-26",
+    status: "published",
+  },
+  {
     slug: "optical-illusion",
     title: "眼见为虚",
     description: "观察容易误导你的图片和文字，破解八道视觉错觉谜题。",
@@ -72,5 +82,6 @@ export const games: readonly GameMeta[] = [
     status: "draft",
   },
 ];
+
 
 
