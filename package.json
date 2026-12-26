@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node game-projects/dawn-route/embed-config.mjs && tsc game-projects/dawn-route/game.ts --target es2020 --lib es2020,dom --strict --skipLibCheck --module none --outFile public/games/dawn-route/game.js",
     "build": "next build",
     "lint": "eslint src --max-warnings=0",
     "typecheck": "tsc --noEmit",
@@ -35,3 +36,4 @@
     "node": "^20.19.0 || ^22.13.0 || >=24"
   }
 }
+

@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "dawn-route",
+    title: "黎明疏运线",
+    description: "派遣近战队员守住指挥车，拆除路障，打通三站疏运线路。",
+    cover: "/games/dawn-route/stage0.png",
+    tags: ["策略", "像素"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-26",
+    status: "published",
+  },
+  {
     slug: "cat-closet",
     title: "猫咪试衣间",
     description: "挑选头饰、服装和配件，为猫咪搭配出门造型。",
@@ -82,6 +92,7 @@ export const games: readonly GameMeta[] = [
     status: "draft",
   },
 ];
+
 
 
 

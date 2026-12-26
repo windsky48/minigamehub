@@ -47,7 +47,7 @@
       const load = find('a');
       load.href = endpoint + '&play=1';
       load.hidden = !progress;
-      find('p').textContent = (star ? '保存当前战场或商店及数值。' : '保存装备、通关进度、资源和炮台设置，不含本局布阵与波次。') +
+      find('p').textContent = (adapter.saveHint || (star ? '保存当前战场或商店及数值。' : '保存装备、通关进度、资源和炮台设置，不含本局布阵与波次。')) +
         '每次保存覆盖本游戏的专属云存档。';
       const labels = {coins:'星币', lives:'生命及上限', armor:'装甲及上限', gold:'金币', parts:'零件'};
       form.onsubmit = event => event.preventDefault();

@@ -12,6 +12,14 @@ const towerDamageFields = [
 ]));
 
 const fields = {
+  'cat-closet': [
+    ['hatScale','头饰大小（%）',100,50,150], ['spotScale','斑点大小（%）',100,25,200],
+    ['spotOpacity','斑点浓度（%）',60,0,100]
+  ],
+  'dawn-route': [
+    ['parts','零件',30,0,100000], ['tickets','补给券',2,0,10000],
+    ['supply','部署补给',42,0,80], ['attackPercent','队员伤害倍率（%）',100,1,1000]
+  ],
   'star-dodge': [
     ['coins','起始星币',0,0,100000], ['lives','飞船生命',1,1,100], ['damage','子弹伤害',30,1,10000],
     ['armor','起始装甲及上限',200,1,100000]
@@ -38,9 +46,18 @@ function settingsFor(schema, saved) {
   }));
 }
 
-const liveGames = new Set(['star-dodge','pixel-nightwatch']);
+const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route']);
 
 function validProgress(game, progress) {
+  if (game==='cat-closet') {
+    return Array.isArray(progress?.look) && progress.look.length===5 &&
+      progress.look.every(i=>Number.isInteger(i) && i>=0 && i<4);
+  }
+  if (game==='dawn-route') {
+    return [progress?.parts,progress?.tickets,progress?.cleared].every(n=>Number.isSafeInteger(n) && n>=0) &&
+      progress.cleared<=3 && Array.isArray(progress.ranks) && progress.ranks.length===5 &&
+      progress.ranks.every(n=>Number.isInteger(n) && n>=1 && n<=5);
+  }
   if (game==='pixel-nightwatch') {
     return Number.isFinite(progress?.gold) && Number.isFinite(progress.parts) &&
       Array.isArray(progress.bag?.items) && !!progress.levelStars;

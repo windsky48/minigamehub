@@ -1,5 +1,6 @@
 const path = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
 const ellipse = (x,y,rx,ry,fill) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/>`;
+const tuning = window.hubPersonal;
 const fur = '#efb97e', ink = '#594339';
 const hats = [
   ['', '自然耳尖'],
@@ -40,8 +41,8 @@ function photoLayers(color, pattern) {
   const outline = 'M349 0 Q422 34 504 141 Q618 109 771 142 Q855 65 964 48 Q987 59 960 130 Q1150 18 1580 20 L1706 0 V285 Q1686 440 1572 645 L1506 783 Q1494 838 1407 817 Q1342 811 1357 752 L1401 665 Q1353 647 1297 681 Q1131 747 997 760 L921 933 Q907 991 830 978 Q772 975 775 930 L796 851 Q727 861 751 804 L800 746 Q721 739 655 632 Q568 600 501 560 Q416 509 419 408 Q410 319 446 241 Q378 158 349 0Z';
   const mask = `<defs><filter id="soft"><feGaussianBlur stdDeviation="5"/></filter><mask id="fur-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1706" height="1280"><g filter="url(#soft)" stroke="none">${path(outline,'white')}${ellipse(551,392,48,38,'black')}${ellipse(766,396,47,38,'black')}${ellipse(652,584,26,22,'black')}</g></mask></defs>`;
   const tint = color ? `<g style="filter:${palettes[color][2]}">${photo}</g>` : '';
-  const dots = markings[pattern][1].map(([x,y,rx,ry])=>ellipse(x,y,rx,ry,'#573e32')).join('');
-  return `${photo}${mask}<g mask="url(#fur-mask)">${tint}<g opacity=".60" stroke="none" filter="url(#soft)" style="mix-blend-mode:multiply">${dots}</g></g>`;
+  const dots = markings[pattern][1].map(([x,y,rx,ry])=>ellipse(x,y,rx*(tuning?.spotScale ?? 100)/100,ry*(tuning?.spotScale ?? 100)/100,'#573e32')).join('');
+  return `${photo}${mask}<g mask="url(#fur-mask)">${tint}<g opacity="${(tuning?.spotOpacity ?? 60)/100}" stroke="none" filter="url(#soft)" style="mix-blend-mode:multiply">${dots}</g></g>`;
 }
 
 function svg(content,box){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" fill="none" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${content}</svg>`;}
@@ -62,11 +63,12 @@ function portrait(look) {
     '<path d="M674 620 Q848 663 947 390 L971 410 Q935 556 856 618 L953 674 L911 722 L812 646 Q728 669 674 620Z" fill="#be634e"/>',
     '<path d="M684 624 Q849 721 942 426" fill="none" stroke="#d8bb76" stroke-width="11"/><path d="m806 625 12 22 26 1 -17 20 6 25 -25 -11 -22 13 3 -26 -20 -16 26 -5Z" fill="#edd18b"/>'
   ][accessory];
-  return svg(`${photoLayers(look[3],look[4])}<g stroke="#735949" stroke-width="4" stroke-linejoin="round">${path(coat,shirtColors[shirt])}${detail}${accessories}</g><g transform="translate(68 -175) scale(6.1)" stroke-width="1.1">${hats[hat][0]}</g>`, '0 -85 1706 1365');
+  return svg(`${photoLayers(look[3],look[4])}<g stroke="#735949" stroke-width="4" stroke-linejoin="round">${path(coat,shirtColors[shirt])}${detail}${accessories}</g><g transform="translate(68 -175) scale(6.1)" stroke-width="1.1"><g transform="translate(100 54) scale(${(tuning?.hatScale ?? 100)/100}) translate(-100 -54)">${hats[hat][0]}</g></g>`, '0 -85 1706 1365');
 }
 
 let look=[1,0,2,0,0], category=0;
 try{const saved=JSON.parse(localStorage.getItem('cat-closet-look'));if(Array.isArray(saved)&&[3,5].includes(saved.length)&&saved.every((v,i)=>Number.isInteger(v)&&groups[i][v]))look=[...saved,...look.slice(saved.length)];}catch{}
+if (window.personalGame?.progress) look = [...window.personalGame.progress.look];
 const get=s=>document.querySelector(s);
 function render(){get('#portrait').innerHTML=portrait(look);get('nav').innerHTML=labels.map((v,i)=>`<button aria-pressed="${category===i}">${v}</button>`).join('');get('#items').innerHTML=groups[category].map(([art,name],i)=>`<button aria-pressed="${look[category]===i}">${svg(art||path('M82 47 h36','none'),art?crop[category]:'50 20 100 54')}${name}</button>`).join('');}
 get('nav').onclick=e=>{if(e.target.tagName==='BUTTON'){category=labels.indexOf(e.target.textContent);render();get('nav').children[category].focus();}};
@@ -74,3 +76,9 @@ get('#items').onclick=e=>{const button=e.target.closest('button');if(button){loo
 get('#random').onclick=()=>{look=groups.map(g=>Math.floor(Math.random()*g.length));render();get('small').textContent='已换上随机搭配';};
 get('#save').onclick=()=>{try{localStorage.setItem('cat-closet-look',JSON.stringify(look));get('small').textContent='已保存，下次回来会穿上这套。';}catch{get('small').textContent='浏览器暂时无法保存造型。';}};
 render();
+window.personalGame?.attach({
+  saveHint:'保存整套搭配、头饰比例和斑点设置。斑点大小与浓度在选择斑点后可见。',
+  current:()=>({}),
+  apply:render,
+  snapshot:()=>({look:[...look]})
+});
