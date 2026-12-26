@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>MiniGameHub</title>
+  <rect width="64" height="64" rx="15" fill="#20231e"/>
+  <path d="M9 44l4-21c1-5 4-8 9-8h20c5 0 8 3 9 8l4 21c1 7-6 10-11 5l-7-8H27l-7 8c-5 5-12 2-11-5Z" fill="#dcff78"/>
+  <path d="M19 23h5v5h5v5h-5v5h-5v-5h-5v-5h5Z" fill="#20231e"/>
+  <circle cx="38" cy="32" r="3.5" fill="#20231e"/>
+  <circle cx="45" cy="25" r="3.5" fill="#20231e"/>
+</svg>
