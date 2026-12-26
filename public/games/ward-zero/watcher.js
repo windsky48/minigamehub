@@ -19,8 +19,8 @@ function spawnWatcher(saved){
  const width=map[0].length;
  const {cells}=routesFrom(Math.floor(x),Math.floor(y),true);
  const cell=cells.find(id=>map[Math.floor(id/width)][id%width]==='.' && Math.hypot(id%width+.5-x,Math.floor(id/width)+.5-y)>=14) ?? cells[cells.length-1];
- watcher={x:cell%width+.5,y:Math.floor(cell/width)+.5,path:[],alert:0,think:0,target:null};
- if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&['.','E'].includes(map[Math.floor(saved.y)]?.[Math.floor(saved.x)])){
+ watcher={x:cell%width+.5,y:Math.floor(cell/width)+.5,path:[],alert:0,think:0,target:null,visits:new Map()};
+ if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&['.','E','O'].includes(map[Math.floor(saved.y)]?.[Math.floor(saved.x)])){
   watcher.x=saved.x;watcher.y=saved.y;
  }
 }
@@ -32,9 +32,15 @@ function seesPlayer(){
 }
 function planWatcher(){
  const w=watcher,width=map[0].length;
- const {cells,parent}=routesFrom(Math.floor(w.x),Math.floor(w.y));
+ const {cells,parent}=routesFrom(Math.floor(w.x),Math.floor(w.y),true);
  let end=w.target;
- if(end===null||parent[end]<0)end=cells[Math.floor(Math.random()*cells.length)];
+ if(end===null||parent[end]<0){
+  const destinations=rooms.map(room=>room.cy*width+room.cx).filter(id=>id!==cells[0]&&parent[id]>=0);
+  const fewest=Math.min(...destinations.map(id=>w.visits.get(id)||0));
+  const choices=destinations.filter(id=>(w.visits.get(id)||0)===fewest);
+  end=choices[Math.floor(Math.random()*choices.length)]??cells[cells.length-1];
+  w.visits.set(end,(w.visits.get(end)||0)+1);
+ }
  const path=[];
  while(parent[end]!==end){path.push(end);end=parent[end]}
  // Return to the current tile centre before turning into another corridor.
@@ -54,10 +60,16 @@ function moveWatcher(dt,running){
  if(!w.path.length&&w.target===null)planWatcher();
  if(w.path.length){
   const id=w.path[0],width=map[0].length;
+  const door=doors.get(id);
+  if(door&&door.progress<1){
+   unlockDoor(door.col,door.row);
+  }else{
   const dx=id%width+.5-w.x,dy=Math.floor(id/width)+.5-w.y,len=Math.hypot(dx,dy);
   const step=Math.min(len,dt*(w.alert?2.65:1.35)*(window.hubPersonal?.pursuit ?? 100)/100);
   if(len){w.x+=step*dx/len;w.y+=step*dy/len}
+  if(door&&Math.floor(w.x)===door.col&&Math.floor(w.y)===door.row)door.closeBehind=true;
   if(len===step)w.path.shift();
+  }
  }
  if(Math.hypot(w.x-x,w.y-y)<.53&&seesPlayer()){
   x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;

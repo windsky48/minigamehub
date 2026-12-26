@@ -155,7 +155,7 @@ function indexDoors(){
  for(let row=0;row<map.length;row++)for(let col=0;col<map[row].length;col++){
   if(map[row][col]!=='D')continue;
   const acrossX=map[row][col-1]==='#';
-  const door={col,row,acrossX,progress:0,opening:false};
+  const door={col,row,acrossX,progress:0,opening:false,closeBehind:false};
   doors.set(row*map[0].length+col,door);
   setPanelAngle(door,0);
  }
@@ -176,8 +176,17 @@ function unlockDoor(col,row,immediate=false){
 }
 function animateDoors(dt){
  for(const door of doors.values()){
-  if(!door.opening||door.progress===1)continue;
-  setPanelAngle(door,Math.min(1,door.progress+dt/.55));
+  if(door.closeBehind){
+   const clearOfDoor=(a,b)=>Math.abs(a-door.col-.5)>.8||Math.abs(b-door.row-.5)>.8;
+   if(clearOfDoor(watcher.x,watcher.y)&&clearOfDoor(x,y)){
+    door.closeBehind=false;door.opening=false;
+    map[door.row][door.col]='D';
+    opened=opened.filter(([col,row])=>col!==door.col||row!==door.row);
+   }
+  }
+  const target=door.opening?1:0;
+  if(door.progress===target)continue;
+  setPanelAngle(door,Math.max(0,Math.min(1,door.progress+(door.opening?dt:-dt)/.55)));
   if(door.progress===1)map[door.row][door.col]='O';
  }
 }
