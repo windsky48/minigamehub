@@ -71,7 +71,7 @@ async function readArchive(){
  loading=true;el('retry').hidden=true;el('go').disabled=true;el('selectStage').disabled=true;
  note('正在读取进度…');
  try{
-  const data=await storage.loadGame();
+  const data=window.personalGame?.progress ?? await storage.loadGame();
   if(data!==null&&data!==undefined){
    if(data.version!==1||!Number.isInteger(data.highest)||data.highest<0||data.highest>5||
      !Number.isInteger(data.current)||data.current<0||data.current>Math.min(4,data.highest)||!data.slots)throw Error();
@@ -85,4 +85,16 @@ el('retry').onclick=readArchive;
 el('selectStage').onclick=selectStage;
 el('home').onclick=()=>{if(state==='pause')checkpoint();home()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')screen('pause')});
-enterStage(0);home();void readArchive();requestAnimationFrame(frame);
+enterStage(0);home();void readArchive().then(()=>{
+ window.personalGame?.attach({
+  saveHint:'保存已解锁关卡、探索位置、守望者位置、钥匙碎片和调节值。读档后选择继续探索。',
+  current:()=>({}),
+  // The movement loop reads the settings directly on its next frame.
+  apply:()=>{},
+  snapshot(){
+   if(['play','pause','assemble','caught'].includes(state))checkpoint();
+   return archive;
+  }
+ });
+});
+requestAnimationFrame(frame);

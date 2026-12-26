@@ -55,7 +55,7 @@ function moveWatcher(dt,running){
  if(w.path.length){
   const id=w.path[0],width=map[0].length;
   const dx=id%width+.5-w.x,dy=Math.floor(id/width)+.5-w.y,len=Math.hypot(dx,dy);
-  const step=Math.min(len,dt*(w.alert?2.65:1.35));
+  const step=Math.min(len,dt*(w.alert?2.65:1.35)*(window.hubPersonal?.pursuit ?? 100)/100);
   if(len){w.x+=step*dx/len;w.y+=step*dy/len}
   if(len===step)w.path.shift();
  }

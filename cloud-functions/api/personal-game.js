@@ -12,6 +12,10 @@ const towerDamageFields = [
 ]));
 
 const fields = {
+  'ward-zero': [
+    ['stride','移动速度（%）',100,25,200], ['recovery','每秒恢复体力',12,0,100],
+    ['pursuit','守望者移动速度（%）',100,0,200]
+  ],
   'cat-closet': [
     ['hatScale','头饰大小（%）',100,50,150], ['spotScale','斑点大小（%）',100,25,200],
     ['spotOpacity','斑点浓度（%）',60,0,100]
@@ -46,9 +50,19 @@ function settingsFor(schema, saved) {
   }));
 }
 
-const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route']);
+const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route','ward-zero']);
 
 function validProgress(game, progress) {
+  if (game==='ward-zero') {
+    const data=progress;
+    return data?.version===1 && Number.isInteger(data.highest) && data.highest>=0 && data.highest<=5 &&
+      Number.isInteger(data.current) && data.current>=0 && data.current<=Math.min(4,data.highest) &&
+      data.slots && typeof data.slots==='object' && !Array.isArray(data.slots) &&
+      Object.entries(data.slots).every(([key,s])=>/^[0-4]$/.test(key) &&
+        [s?.x,s?.y,s?.angle,s?.elapsed,s?.stamina].every(Number.isFinite) &&
+        Array.isArray(s.opened) && s.opened.every(pair=>Array.isArray(pair) && pair.length===2 && pair.every(Number.isInteger)) &&
+        Array.isArray(s.pieces) && s.pieces.every(p=>Number.isInteger(p?.col) && Number.isInteger(p.row)));
+  }
   if (game==='cat-closet') {
     return Array.isArray(progress?.look) && progress.look.length===5 &&
       progress.look.every(i=>Number.isInteger(i) && i>=0 && i<4);

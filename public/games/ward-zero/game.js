@@ -293,7 +293,7 @@ function updateStamina(distance, sprinting, dt){
   stamina=Math.max(0,stamina-distance*100/(runSpeed*6));
   if(stamina<0.001){stamina=0;exhausted=true;touchRun=false}
  }else{
-  stamina=Math.min(100,stamina+12*dt);
+  stamina=Math.min(100,stamina+(window.hubPersonal?.recovery ?? 12)*dt);
   if(stamina>=30)exhausted=false;
  }
  el('stamina').value=stamina;
@@ -397,16 +397,46 @@ for(const b of el('pad').querySelectorAll('[data-key]')){
 canvas.onpointerdown=e=>{if(state==='play'&&!look){look={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId)}};
 canvas.onpointermove=e=>{if(look?.id===e.pointerId){angle+=(e.clientX-look.x)*.006;look.x=e.clientX}};
 canvas.onlostpointercapture=()=>look=null;
+// The private session bootstrap is served only to the signed-in administrator.
+function createRadar(){
+ const panel=document.createElement('details');
+ panel.id='ward-radar';
+ panel.open=true;
+ panel.hidden=true;
+ panel.style.cssText='position:fixed;top:calc(5vh + 46px);right:5vw;width:min(32vw,36vh,210px);z-index:3;background:#101810ed;color:#ebefda;border:1px solid #626e5e;border-radius:6px;padding:4px;font:12px system-ui';
+ panel.innerHTML='<summary style="cursor:pointer">小地图</summary><svg role="img" aria-label="迷宫地图，青色箭头是自己，红色圆环是守望者" style="display:block;width:100%;height:auto;background:#19211e" xmlns="http://www.w3.org/2000/svg"><path fill="#92a197"/><circle r="1.2" stroke="#ff766e" stroke-width=".65" fill="#3b1719"/><path d="M1.65 0 -1.05 -1.05 -.65 0 -1.05 1.05Z" fill="#64ffeb" stroke="#10322e" stroke-width=".25"/></svg><span style="color:#64ffeb">➤ 自己</span>　<span style="color:#ff766e">○ 守望者</span>';
+ document.body.append(panel);
+ const svg=panel.querySelector('svg');
+ const [floor,enemy,player]=svg.children;
+ let terrain;
+ return ()=>{
+  panel.hidden=state!=='play';
+  if(panel.hidden || !panel.open)return;
+  if(terrain!==map){
+   terrain=map;
+   svg.setAttribute('viewBox',`0 0 ${map[0].length} ${map.length}`);
+   const cells=[];
+   map.forEach((row,j)=>row.forEach((tile,i)=>{
+    if(tile!=='#')cells.push(`M${i} ${j}h1v1h-1z`);
+   }));
+   floor.setAttribute('d',cells.join(''));
+  }
+  enemy.setAttribute('cx',watcher.x);
+  enemy.setAttribute('cy',watcher.y);
+  player.setAttribute('transform',`translate(${x} ${y}) rotate(${angle*180/Math.PI})`);
+ };
+}
+const updateRadar=window.personalGame ? createRadar() : null;
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000);last=t;
  const width=Math.min(720,innerWidth),height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
- if(state==='play'){
+ if(state==='play' && !window.personalGame?.paused){
   animateDoors(dt);elapsed+=dt;const pressed=k=>Number(keys.has(k)||[...fingers.values()].includes(k));
   angle+=(pressed('arrowright')-pressed('arrowleft'))*dt*2;
   const f=Math.max(pressed('w'),pressed('arrowup'))-Math.max(pressed('s'),pressed('arrowdown')),s=pressed('d')-pressed('a');
   const sprinting=!exhausted&&(keys.has('shift')||touchRun);
-  const step=dt*(sprinting?runSpeed:2.3)/Math.max(1,Math.hypot(f,s));
+  const step=dt*(sprinting?runSpeed:2.3)*(window.hubPersonal?.stride ?? 100)/100/Math.max(1,Math.hypot(f,s));
   const vx=step*(f*Math.cos(angle)-s*Math.sin(angle)),vy=step*(f*Math.sin(angle)+s*Math.cos(angle));
   const clear=(a,b)=>[-.16,.16].every(i=>[-.16,.16].every(j=>!solid(a+i,b+j)));
   const fromX=x,fromY=y;
@@ -419,6 +449,6 @@ function frame(t){
   if(state==='play')moveWatcher(dt,sprinting&&distance>0);
   if(state==='play'&&elapsed>=nextCheckpoint)checkpoint();
  }
- render(t);requestAnimationFrame(frame);
+ render(t);updateRadar?.();requestAnimationFrame(frame);
 }
 
