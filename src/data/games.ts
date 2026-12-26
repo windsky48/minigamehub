@@ -14,7 +14,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "dawn-route",
     title: "黎明疏运线",
-    description: "派遣近战队员守住指挥车，拆除路障，打通三站疏运线路。",
+    description: "派遣近战队员守住指挥车，拆除路障，打通十站疏运线路。",
     cover: "/games/dawn-route/stage0.png",
     tags: ["策略", "像素"],
     author: "MiniGameHub",

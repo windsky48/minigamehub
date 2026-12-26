@@ -1,9 +1,21 @@
 "use strict";
 const el = (id) => document.getElementById(id);
-const foes = ['普通', '快步', '戴盔', '重型'];
-const enemyStats = [[32, 20, 7], [22, 43, 6], [85, 16, 10], [170, 12, 18]];
+const foes = ['普通', '快步', '戴盔', '重型', '疾袭'];
+const enemyStats = [[32, 20, 7], [22, 43, 6], [85, 16, 10], [170, 12, 18], [48, 108, 9]];
 let units, levels, level, selected = 0, cleared = 0, active = false;
 let actors = [], queue = [], elapsed = 0, supply = 0, base = 0, wall = 0, beat = 0, nextBeat = 0;
+const runnerType = 4;
+const surgeTime = 120;
+let surgeStarted = false;
+function launchSurge() {
+    surgeStarted = true;
+    const count = 4 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < count; i++)
+        queue.push({ at: elapsed + i * .3, type: runnerType });
+    [0, 1, 2, 0, 3, 1, 2, 0, 1, 3].forEach((type, i) => queue.push({ at: elapsed + 2.5 + i * .75, type }));
+    queue.sort((a, b) => a.at - b.at);
+    sound(2);
+}
 let marks = [];
 let canvas, ctx, texture;
 let music = true, fx = true, ac;
@@ -122,19 +134,47 @@ function depot(message = '') {
     button('actions', '返回调度室', home);
 }
 function home() {
-    showPanel('黎明疏运线', '派遣救援队守住指挥车，拆除封路设施，逐站打通疏运线路。', '沿线调度室', Math.min(2, cleared));
-    el('panel').style.backgroundImage = 'url(room' + Math.min(2, cleared) + '.png)';
-    button('actions', cleared === 3 ? '重玩关卡' : cleared ? '继续行动' : '开始行动', () => cleared === 0 || cleared === 3 ? routes(Math.min(2, cleared)) : start(cleared), true);
+    showPanel('黎明疏运线', '派遣救援队守住指挥车，拆除封路设施，逐站打通疏运线路。', '沿线调度室', Math.min(levels.length - 1, cleared));
+    el('panel').style.backgroundImage = 'url(room' + Math.min(levels.length - 1, cleared) + '.png)';
+    button('actions', cleared === levels.length ? '重玩关卡' : cleared ? '继续行动' : '开始行动', () => cleared === 0 || cleared === levels.length ? routes(Math.min(levels.length - 1, cleared)) : start(cleared), true);
     el('panel').className = 'station';
-    el('details').textContent = '已打通 ' + cleared + ' / 3 站　　 ' + wallet();
-    button('actions', '选择关卡', () => routes(Math.min(2, cleared)));
+    el('details').textContent = '已打通 ' + cleared + ' / ' + levels.length + ' 站　　 ' + wallet();
+    button('actions', '选择关卡', () => routes(Math.min(levels.length - 1, cleared)));
     button('actions', '装备库', () => equipment());
     button('actions', '补给抽奖', () => depot());
+    button('actions', '行动图鉴', () => fieldGuide());
+}
+function fieldGuide(category = '队员', index = 0) {
+    const names = category === '队员' ? units.map(u => u.name) : category === '僵尸' ? foes : levels.map(l => l.name);
+    let summary, stats;
+    if (category === '队员') {
+        const unit = units[index];
+        summary = weapons[index] + ' · 装备等级 ' + inventory.ranks[index] + ' · 部署消耗 ' + unit.cost + ' 补给';
+        stats = '生命 ' + unit.hp + '　对敌伤害 ' + power(index) + '　攻击间隔 ' + unit.interval + ' 秒　拆障伤害 ' + structure(index);
+    }
+    else if (category === '僵尸') {
+        const [hp, speed, damage] = enemyStats[index];
+        summary = ['靠近队员后展开近战。', '移动迅速，容易抢先接敌。', '生命较高，能承受多次攻击。', '近战命中时会击退队员。', '尸潮前锋，直奔公交车；受到队员攻击后会反击。'][index];
+        stats = '生命 ' + hp + '　每击伤害 ' + damage + '　移动速度 ' + (speed * .62).toFixed(1) + ' 场地单位/秒';
+    }
+    else {
+        const l = levels[index];
+        summary = '第 ' + (index + 1) + ' 站 · ' + l.barrier + ' · 路障耐久 ' + l.hp;
+        const enemies = foes.flatMap((name, k) => { const n = l.initial.filter(([type]) => type === k).length; return n ? [name + ' ×' + n] : []; });
+        stats = '开场：' + enemies.join('、') + '。常规增援 ' + l.waves.length + ' 批，超过两分钟触发尸潮。';
+    }
+    showPanel(names[index], summary, '行动图鉴 / ' + category, category === '站点' ? index : 0);
+    el('details').textContent = stats;
+    for (const tab of ['队员', '僵尸', '站点']) {
+        button('routes', tab, () => fieldGuide(tab)).setAttribute('aria-current', String(tab === category));
+    }
+    names.forEach((name, k) => button('actions', name, () => fieldGuide(category, k)).setAttribute('aria-current', String(k === index)));
+    button('actions', '返回调度室', home);
 }
 function routes(i) {
     const l = levels[i];
     const count = foes.map((n, k) => { const c = l.initial.filter(a => a[0] === k).length; return c ? n + ' ×' + c : ''; }).filter(Boolean).join('、');
-    showPanel(l.name, '开场：' + count + '。' + l.barrier + '耐久 ' + l.hp + '。可派遣：' + units.slice(0, l.available).map(u => u.name).join('、') + '。', '线路图 / 第 0' + (i + 1) + ' 站', i);
+    showPanel(l.name, '开场：' + count + '。' + l.barrier + '耐久 ' + l.hp + '。可派遣：' + units.slice(0, l.available).map(u => u.name).join('、') + '。超过 2 分钟将触发尸潮。', '线路图 / 第 ' + String(i + 1).padStart(2, '0') + ' 站', i);
     levels.forEach((v, j) => { const b = button('routes', (j < cleared ? '✓ ' : j > cleared ? '锁定 · ' : '') + v.name, () => routes(j)); b.setAttribute('aria-current', String(i === j)); });
     const b = button('actions', i > cleared ? '通过「' + levels[i - 1].name + '」后开放' : '进入关卡', () => start(i), true);
     b.disabled = i > cleared;
@@ -149,6 +189,7 @@ function start(i) {
     if (!ac)
         ac = new AudioContext();
     void ac.resume();
+    surgeStarted = false;
     selected = i;
     level = levels[i];
     actors = [];
@@ -179,7 +220,9 @@ function start(i) {
     draw();
 }
 function hud() {
-    el('hud').textContent = level.name + '　｜　车体 ' + Math.ceil(base) + '/120　｜　' + level.barrier + ' ' + Math.ceil(wall) + '/' + level.hp + '　｜　补给 ' + Math.floor(supply) + '/80';
+    const seconds = Math.floor(elapsed);
+    const clock = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    el('hud').textContent = clock + '　' + (surgeStarted ? '尸潮来袭' : elapsed >= 110 ? '尸潮倒计时 ' + Math.ceil(surgeTime - elapsed) + ' 秒' : '') + '　' + level.name + '　｜　车体 ' + Math.ceil(base) + '/120　｜　' + level.barrier + ' ' + Math.ceil(wall) + '/' + level.hp + '　｜　补给 ' + Math.floor(supply) + '/80';
     Array.from(el('deck').children).forEach((b, k) => b.disabled = supply < units[k].cost);
 }
 function finish(win) {
@@ -195,7 +238,7 @@ function finish(win) {
     showPanel(win ? '道路已打通' : '指挥车失守', level.name + ' · 行动用时 ' + Math.floor(elapsed) + ' 秒', win ? '行动完成' : '行动结束', selected);
     if (win)
         el('details').textContent = '通关奖励　+' + payout + ' 零件　·　+1 补给券';
-    button('actions', win && selected < 2 ? '前往下一站' : '重新挑战', () => start(win && selected < 2 ? selected + 1 : selected), true);
+    button('actions', win && selected < levels.length - 1 ? '前往下一站' : '重新挑战', () => start(win && selected < levels.length - 1 ? selected + 1 : selected), true);
     button('actions', '返回选关', () => routes(selected));
 }
 function tick(dt) {
@@ -203,6 +246,8 @@ function tick(dt) {
         return;
     elapsed += dt;
     supply = Math.min(80, supply + dt * 2.2);
+    if (!surgeStarted && elapsed > surgeTime)
+        launchSurge();
     while (queue.length && queue[0].at <= elapsed) {
         const e = queue.shift();
         spawn(e.type, false, fieldWidth - 10);
@@ -210,7 +255,7 @@ function tick(dt) {
             sound(e.type === 1 ? 3 : 2);
     }
     if (elapsed >= nextBeat) {
-        const chords = [[130.81, 164.81, 196, 220], [110, 130.81, 164.81, 196], [98, 116.54, 146.83, 174.61]][selected];
+        const chords = [[130.81, 164.81, 196, 220], [110, 130.81, 164.81, 196], [98, 116.54, 146.83, 174.61]][selected % 3];
         if (music) {
             const n = chords[[0, 2, 1, 2, 3, 1, 2, 0][beat % 8]];
             tone(n, .28, selected === 2 ? 'sawtooth' : 'triangle', .026);
@@ -236,6 +281,8 @@ function tick(dt) {
         const u = units[a.type], e = enemyStats[a.type], dir = a.ally ? 1 : -1;
         let target, dist = Infinity;
         for (const other of actors) {
+            if (!a.ally && a.type === runnerType && other !== a.attacker)
+                continue;
             const d = Math.abs(other.x - a.x);
             if (other.hp > 0 && other.ally !== a.ally && d < dist && d <= 12 * actorScale) {
                 target = other;
@@ -252,6 +299,8 @@ function tick(dt) {
         a.wait = a.ally ? u.interval : 1.35;
         a.hit = .16;
         if (target) {
+            if (a.ally && target.type === runnerType)
+                target.attacker = a;
             target.hp -= a.ally ? power(a.type) : e[2];
             if (!a.ally && a.type === 3)
                 target.x = Math.max(58, target.x - 8);
@@ -303,7 +352,7 @@ function draw() {
         rect(x, 153, 8, 8, '#222c32');
         rect(x + 2, 155, 4, 4, '#8a9490');
     }
-    const wood = ['#b6825b', '#a3b0ae', '#80989a'][selected];
+    const wood = ['#b6825b', '#a3b0ae', '#80989a', '#ae7656', '#abb5ad', '#a6a286', '#9b866a', '#729391', '#859499', '#bd946a'][selected];
     rect(barrierX + 3, 139, 4, 25, wood);
     rect(barrierX + 15, 138, 4, 26, wood);
     const slats = wall / level.hp > .6 ? 4 : wall / level.hp > .3 ? 3 : 2;
@@ -317,7 +366,7 @@ function draw() {
         ctx.translate(x, y);
         ctx.scale(actorScale, actorScale);
         ctx.translate(-x, -y);
-        const coat = a.ally ? units[a.type].color : ['#85987c', '#b18676', '#73889a', '#746876'][a.type], skin = a.ally ? '#e3b48c' : '#afbf86';
+        const coat = a.ally ? units[a.type].color : ['#85987c', '#b18676', '#73889a', '#746876', '#ce7853'][a.type], skin = a.ally ? '#e3b48c' : '#afbf86';
         const stride = a.hit ? 0 : Math.round(Math.sin(elapsed * 10 + x) * 2), wide = !a.ally && a.type === 3 ? 3 : 0;
         rect(x - 5, y, 11 + wide, 2, '#364046');
         rect(x - 4 + stride, y - 6, 3, 7, '#25343d');
@@ -362,6 +411,11 @@ function draw() {
                     rect(-3.4, -12, 6.9, .9, '#c4cfca');
                     break;
             }
+        }
+        else if (a.type === runnerType) {
+            rect(-6, -20, 8, 1.8, '#ffe08a');
+            rect(2, -19, 5, 1, '#c85638');
+            rect(-4, -14, 6, 1.3, '#fbc36e');
         }
         else if (a.type === 2) {
             rect(-4, -22, 8, 2.7, '#455460');
@@ -431,17 +485,9 @@ function initPersonal() {
     });
 }
 async function boot() {
-    if (location.protocol === 'file:') {
-        ({ units, levels } = offlineConfig);
-    }
-    else {
-        const response = await fetch('game.json');
-        if (!response.ok)
-            throw Error('关卡配置读取失败');
-        ({ units, levels } = await response.json());
-    }
+    ({ units, levels } = offlineConfig);
     await Promise.all(levels.map(async (_, i) => { const im = new Image(); im.src = 'stage' + i + '.png'; await im.decode(); bg[i] = im; }));
-    cleared = Math.max(0, Math.min(3, parseInt(read('progress') || '0') || 0));
+    cleared = Math.max(0, Math.min(levels.length, parseInt(read('progress') || '0') || 0));
     inventory = loadInventory();
     cleared = inventory.cleared;
     music = read('music') !== 'off';

@@ -26,11 +26,11 @@ class PixelDrawing:
     def line(self, points, fill, width=1):
         self.pen.line(self.coords(points), fill=fill, width=max(1,round(width*SCALE)))
 
-for level in range(3):
+for level in range(10):
     rng=random.Random(200+level)
     im=Image.new('RGB',(480*SCALE,208*SCALE))
     d=PixelDrawing(im)
-    sky, mist, shadow, face, accent=[('#ffc7a1','#dfafa2','#594859','#a27671','#ffd79c'),('#566e90','#8296aa','#27384e','#465367','#de8458'),('#384957','#566469','#1d3039','#33454b','#9dc7bb')][level]
+    sky, mist, shadow, face, accent=[('#ffc7a1','#dfafa2','#594859','#a27671','#ffd79c'),('#566e90','#8296aa','#27384e','#465367','#de8458'),('#384957','#566469','#1d3039','#33454b','#9dc7bb'),('#a7bbbb','#99a9a0','#3d5359','#757c75','#dcad78'),('#dbaba1','#baa8a1','#514e61','#877276','#ebc390'),('#8495a6','#98a3a5','#35404e','#626f7a','#e8c078'),('#adcabc','#b2c5b0','#465e60','#879d8b','#e2c88f'),('#849eae','#a5b7bc','#354955','#697e88','#e1ac7c'),('#9791ac','#b6a9b9','#494455','#82788c','#dfbb8a'),('#f1c190','#d6b59b','#554f52','#927c76','#ffdc9a')][level]
     d.rectangle((0,0,480,208),fill=sky)
     # Narrow bands carry the sky from its upper hue into the horizon haze.
     for y in range(0,118,2):
@@ -98,7 +98,7 @@ for level in range(3):
             d.line((x-2,106,x+2,106),'#f8cd88',.6)
             for k in range(6):
                 d.line((x-2-k%3,153+k*1.5,x+2+k%4,153+k*1.5),'#a58d80',.4)
-    else:
+    elif level==2:
         for x in (18,173,344):
             d.line((x,141,x,89,x+6,82,x+46,82,x+50,78),shadow,5)
             d.line((x-1,139,x-1,88,x+6,81,x+46,81),'#889393',1)
@@ -106,6 +106,49 @@ for level in range(3):
             d.ellipse((x+24,92,x+35,103),shadow)
             d.ellipse((x+25,93,x+34,102),'#c4c5ad')
             d.line((x+29,98,x+32,95),'#a35e46',.8)
+    if level==3:
+        for x in (51,113,192,292,357):
+            d.rectangle((x,120,x+58,143),shadow)
+            d.rectangle((x+1,121,x+57,141),face)
+            for dx in range(4,56,4):d.line((x+dx,122,x+dx,140),shadow,.7)
+        d.line((234,118,234,44,308,44,234,60),shadow,3)
+        d.line((293,45,293,92),shadow,.8)
+    if level==4:
+        for x in range(-12,480,70):
+            d.line((x,107,x+35,71,x+70,107),shadow,2)
+            d.rectangle((x+30,112,x+36,144),face)
+        d.rectangle((0,106,480,113),shadow)
+    if level==5:
+        for x in range(5,480,73):
+            d.line((x,144,x,74,x+53,74),shadow,2)
+            d.line((x,92,x+17,74),shadow,1)
+            d.rectangle((x+37,77,x+44,90),shadow)
+            d.ellipse((x+39,79,x+42,82),accent)
+        for y in (178,181):d.line((0,y,480,y),mist,.65)
+    if level==6:
+        for x,y in ((126,69),(238,55),(348,76)):
+            d.polygon([(x-4,143),(x-1,y),(x+1,y),(x+4,143)],mist)
+            for dx,dy in ((-19,-8),(16,-15),(3,23)):
+                d.polygon([(x,y),(x+dx,y+dy),(x+dx//2+2,y+dy//2+2)],accent)
+    if level==7:
+        for x in (74,248):
+            d.polygon([(x,119),(x+80,119),(x+66,138),(x+14,138)],shadow)
+            d.rectangle((x+21,104,x+52,118),mist)
+            for k in range(4):d.rectangle((x+24+k*7,108,x+28+k*7,113),shadow)
+            d.line((x+59,118,x+59,79,x+77,92),shadow,2)
+    if level==8:
+        for x in (125,290):
+            d.line((x,142,x+12,68,x+24,142),shadow,3)
+            d.polygon([(x-11,58),(x+35,79),(x+21,85),(x+9,84),(x-3,76)],mist)
+            d.line((x+11,75,x+25,55),shadow,1)
+            d.ellipse((x+23,53,x+27,57),accent)
+    if level==9:
+        for x in (103,305):
+            d.polygon([(x,143),(x+7,64),(x+17,64),(x+24,143)],mist)
+            d.rectangle((x+6,61,x+18,70),shadow)
+            d.rectangle((x+8,62,x+16,67),accent)
+            d.polygon([(x+4,61),(x+12,54),(x+20,61)],shadow)
+            d.rectangle((x+4,101,x+19,110),face)
     im.save(out/f'stage{level}.png')
     # Dispatch desk overlooking the district, with a folded route map and radio.
     room=im.copy()
