@@ -21,7 +21,7 @@ export class Tower {
   cooldown=0
   aim:Point
 
-  private levels:Stats[]
+  readonly levels:Stats[]
   constructor(readonly pos:Point,readonly kind:Kind='sniper',mods=modifiers()){
     const damage=mods.damage[kind]??1
     this.levels=towers[kind].levels.map(s=>({

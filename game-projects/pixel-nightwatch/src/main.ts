@@ -12,7 +12,8 @@ import {SceneManager,type Page} from './core/scene'
 import {center,size,top} from './game/map'
 import {loop} from './core/loop'
 import {Input} from './core/input'
-import {hud,buttons} from './ui/hud'
+import {hud,buttons,speedMenu} from './ui/hud'
+import {connectHub} from './core/hub'
 import {buildBar} from './ui/buildBar'
 import {buildMenu} from './ui/buildMenu'
 import {modal} from './ui/modal'
@@ -50,10 +51,12 @@ void prepare()
 const stop=listen()
 const input=new Input(canvas,(x,y)=>{
   const scene=manager.scene
-  if(!manager.fighting||scene.preview||scene.over||scene.paused||y<screen.bar||y>=screen.height-screen.bar)return
+  if(!manager.fighting||scene.choosingSpeed||scene.preview||scene.over||scene.paused||y<screen.bar||y>=screen.height-screen.bar)return
   scene.select(center(Math.floor(x/size),Math.floor((y-top)/size)))
 })
+if(window.personalGame?.progress)save(window.personalGame.progress)
 const manager=new SceneManager(()=>input.dispose())
+connectHub(manager)
 const button=buttons(input)
 let bench:Workshop|undefined,options:Settings|undefined
 function go(page:Page,id?:string,ranking?:Board){
@@ -71,7 +74,7 @@ function keydown(e:KeyboardEvent){
   initAudio()
   const scene=manager.scene
   if(manager.page==='home'&&e.key.toLowerCase()==='w')go('workshop')
-  if(!manager.fighting||scene.preview||scene.paused||scene.over)return
+  if(!manager.fighting||scene.choosingSpeed||scene.preview||scene.paused||scene.over)return
   const kind=kinds[Number(e.key)-1]
   if(kind)scene.choose(kind)
 }
@@ -94,6 +97,10 @@ function draw(){
   feedback(scene)
   if(scene.selected)buildMenu(scene,button)
   else buildBar(scene,button)
+  if(scene.choosingSpeed){
+    input.clear()
+    return speedMenu(scene,button)
+  }
   if(scene.over||scene.paused||scene.preview){
     input.clear()
     const mode=scene.mode
@@ -104,6 +111,7 @@ function draw(){
   }
 }
 const cancel=loop(dt=>{
+  if(window.personalGame?.paused)return
   elapsed+=dt
   if(elapsed>=loadData().daily.checkSeconds){
     elapsed=0

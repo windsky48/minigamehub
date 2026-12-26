@@ -14,14 +14,14 @@ function fresh(){
   for(const slot of slots)bag.items.push(createEquipment(slot,start.gear as Rarity,slot,random))
   return {supply:{tickets:0,misses:0,last:''},endless:{bestScore:0,bestWave:0,totalRuns:0},playerName:loadData().leaderboard.defaultName,
     dailyState:{date:'',seed:'',affixes:[],cleared:false} as DailyState,
-    version:limits.version,best:0,gold:start.gold,lastLevel:levels[0].id,parts:start.parts,
+    version:limits.version,best:0,gold:window.hubPersonal?.gold??start.gold,lastLevel:levels[0].id,parts:window.hubPersonal?.parts??start.parts,
     shards:counts(start.shards),blueprints:counts(0),bag,serial:0,
     levelStars:{} as Record<string,number>,firstClearDone:{} as Record<string,boolean>,
     chestClaimed:{} as Record<string,boolean>,boss:{} as Record<string,boolean>,
     achievements:{} as Record<string,{unlocked:boolean,claimedAt:number}>,
     killCount:0,totalGoldEarned:0,totalLevelsCleared:0,noLeakClear:false,rerollOrangeAffix:false}
 }
-export type Profile=ReturnType<typeof fresh>
+export type Profile=ReturnType<typeof fresh> & {hubReceipts?:string[]}
 export function save(data:Profile){
   try{localStorage.setItem(key,JSON.stringify(data));return true}catch{return false}
 }

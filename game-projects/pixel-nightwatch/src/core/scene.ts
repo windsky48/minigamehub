@@ -20,7 +20,11 @@ import {Effects,Pool} from '../game/projectile'
 import {tickDot,leakDamage} from '../game/combat'
 import {loadData} from './config'
 import {getTotalStats} from '../equipment/inventory'
+export const speeds = [0.1, 0.25, 0.5, 1, 2, 3, 5, 10, 15, 20, 30, 50] as const
 export class Scene {
+  speed: typeof speeds[number] = 1
+  choosingSpeed = false
+  private stepCredit = 0
   towers:Tower[]=[]; pool=new Pool(()=>new Enemy(),combat.capacity)
   enemies=this.pool.active
   wallet=new Wallet(); wave:Wave; profile=read()
@@ -102,9 +106,20 @@ export class Scene {
     save(this.profile)
   }
   tick(dt:number){
-    if(this.paused||this.preview)return
+    if(this.paused||this.preview||this.choosingSpeed)return
+    if(this.over){
+      this.feedback.tick(dt)
+      return
+    }
+    // Integer hundredths keep fractional speeds exact across frames.
+    this.stepCredit += this.speed * 100
+    while(this.stepCredit >= 100 && !this.over){
+      this.stepCredit -= 100
+      this.step(dt)
+    }
+  }
+  private step(dt:number){
     this.feedback.tick(dt)
-    if(this.over)return
     this.wave.tick(dt,this.spawn)
     this.noticeTime-=dt
     for(const t of this.towers)t.fire(dt,this.enemies,this.effects)
