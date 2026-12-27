@@ -1,6 +1,7 @@
 let room=null,waitingTimer,busy=false
 const readLocal=k=>inHub && (k==='' || typeof k==='number') ? JSON.parse(progress[k] || 'null') : JSON.parse(localStorage.getItem(key+k)||'null')
 function slots(){
+ if(window.personalGame)return popup('专属存档','点击右下角「实时调节」可以保存当前地图和对局数值。')
  let body=''
  for(let i=1;i<=5;i++){
    const save=readLocal(i)
@@ -41,6 +42,7 @@ function network(){
  $('access').value=cloud?cloud.id+'.'+cloud.key:''
 }
 async function request(data){
+ if(window.personalGame)throw Error('专属对局仅供单人游玩')
  const response=await fetch('/api/skyports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const result=await response.json()
  if(result.error)throw Error(result.error)

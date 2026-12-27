@@ -179,7 +179,7 @@ function home(){
  menu.innerHTML=`<div class="intro"><h1>浮空航纪</h1><h3>星 海 诸 港</h3>
  <button class="primary" onclick="chooseMode()">新游戏</button>
  ${game&&!game.over?`<button onclick="resume()">继续游戏 · 第 ${game.round} 回合</button>`:''}
- <button onclick="slots()">存档与联机</button><button onclick="help()">航行指南</button></div>`
+ <button onclick="slots()">${window.personalGame?"专属存档":"存档与联机"}</button><button onclick="help()">航行指南</button></div>`
 }
 function resume(){
  menu.hidden=true
@@ -360,6 +360,7 @@ const alive=s=>s<=game.enemies&&!game.defeated?.includes(s)
 const has=name=>!name||game.research.includes(name)
 const sea=t=>['浅海','深海'].includes(t.terrain)
 const income=s=>owned(s).reduce((n,t)=>n+2*t.level+(t.workshop||0),0)+game.tiles.reduce((n,t)=>n+(t.builder===s?yields[t.building]||0:0),0)
+function playerIncome(){return income(0)+(window.hubPersonal?.stipend ?? 0)}
 function score(s){
  if(!alive(s))return 0
  const temples=game.tiles.filter(t=>t.builder===s&&t.building?.endsWith('神殿'))
@@ -373,7 +374,7 @@ function start(){
  const initial=funds[difficulty]
  const first=openings[choice][0]
  const rules=mode===2?custom:{turns:mode===0?30:0,enemies:3,crystals:8,fog:1}
- game={...rules,mode,tiles:[],round:1,tribe:choice,difficulty,money:[rules.crystals,initial,initial,initial],research:first?[first]:[],awards:[],peace:0,message:'拖动地图，点击金点移动。选中自己的单位可开发周边地块。'}
+ game={...rules,mode,tiles:[],round:1,tribe:choice,difficulty,money:[window.hubPersonal?.crystals ?? rules.crystals,initial,initial,initial],research:first?[first]:[],awards:[],peace:0,message:'拖动地图，点击金点移动。选中自己的单位可开发周边地块。'}
  const size=mapSettings.size
  game.size=size
  game.seed=mapSettings.seed.trim()||String(Date.now())
@@ -520,7 +521,7 @@ function finish(){
    nextRound()
 
    selected=fleet(0)[0]||owned(0)[0]
-   game.message='本回合收入 '+income(0)+' 晶矿。'
+   game.message='本回合收入 '+playerIncome()+' 晶矿。'
  }
  render()
  focusUnit()
@@ -647,7 +648,7 @@ function render(){
  borders()
  const sources=[...owned(0),...fleet(0),...game.tiles.filter(t=>t.ship&&allied(0,t.ship.side))]
  for(const t of game.tiles){
-   t.visible=t.region===0||!game.fog||!!game.over||sources.some(u=>distance(t,u)<=2+Number(has('远洋航行')))
+   t.visible=t.region===0||!game.fog||!!game.over||sources.some(u=>distance(t,u)<=(window.hubPersonal?.vision ?? 2)+Number(has('远洋航行')))
    if(t.visible)t.known=true
  }
  function award(req,name,ok){
@@ -664,7 +665,7 @@ function render(){
    award('贸易','富商',game.money[0]>=30)
  }
  if(!room)storeProgress('',game)
- $('stats').innerHTML='◆ 晶矿 <b>'+game.money[0]+' (+'+income(0)+')</b>　村庄 '+owned(0).length+'　声望 '+score(0)
+ $('stats').innerHTML='◆ 晶矿 <b>'+game.money[0]+' (+'+playerIncome()+')</b>　村庄 '+owned(0).length+'　声望 '+score(0)
  $('turn').textContent=modes[game.mode]+' · '+game.round+(game.turns?' / '+game.turns:' 回合')
  $('objective').textContent=!game.enemies?'自由探索，积累声望。':game.mode===0?'第 30 回合结束时比较声望。':game.turns?'消灭所有对手，或在第 '+game.turns+' 回合以声望取胜。':'攻占敌方主城，成为最后的种族。'
  $('end').disabled=!!game.over
@@ -885,6 +886,19 @@ let computerSeat
 <script src="progress.js"></script>
 <script src="sync.js"></script>
 <script>
-loadProgress()
+loadProgress().then(()=>{
+ if(!readyToSave)return
+ window.personalGame?.attach({
+   saveHint:'保存当前单人地图、回合、种族、晶矿和调节值。读取后点击「继续游戏」。',
+   emptyHint:'请先开始一局，再保存当前地图。',
+   current:()=>game ? {crystals:game.money[0]} : {},
+   apply(key,value){
+     if(!game)return
+     if(key==='crystals')game.money[0]=value
+     if(menu.hidden)render()
+   },
+   snapshot:()=>game ? {version:1,board:game} : null
+ })
+})
 </script>
 </html>

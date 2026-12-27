@@ -241,7 +241,7 @@ function nextRound(){
  for(let i=0;i<=game.enemies;i++){
    if(!alive(i))continue
    swapSeat(i)
-   game.money[0]+=income(0)
+   game.money[0]+=i===0 ? playerIncome() : income(0)
    awaken()
    if(forest()&&game.round%3===0){
      for(const t of game.tiles.filter(u=>u.builder===0&&u.building==='庇护所')){

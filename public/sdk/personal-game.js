@@ -90,7 +90,7 @@
         if (!form.reportValidity()) return;
         const snapshot = adapter.snapshot();
         if (!snapshot) {
-          status.textContent = '请在飞船存活时保存。';
+          status.textContent = adapter.emptyHint || '请在飞船存活时保存。';
           return;
         }
         save.disabled = true;

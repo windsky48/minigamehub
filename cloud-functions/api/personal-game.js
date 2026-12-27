@@ -12,6 +12,10 @@ const towerDamageFields = [
 ]));
 
 const fields = {
+  'skyports': [
+    ['crystals','晶矿余额',8,0,100000], ['stipend','每回合额外晶矿',0,0,1000],
+    ['vision','基础视野（格）',2,1,12]
+  ],
   'ward-zero': [
     ['stride','移动速度（%）',100,25,200], ['recovery','每秒恢复体力',12,0,100],
     ['pursuit','守望者移动速度（%）',100,0,200]
@@ -50,9 +54,18 @@ function settingsFor(schema, saved) {
   }));
 }
 
-const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route','ward-zero']);
+const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route','ward-zero','skyports']);
 
 function validProgress(game, progress) {
+  if (game==='skyports') {
+    const board=progress?.board;
+    return progress?.version===1 && Number.isInteger(board?.size) && board.size>0 && board.size<=28 &&
+      Array.isArray(board.tiles) && board.tiles.length===board.size**2 &&
+      board.tiles.every(t=>Number.isInteger(t?.q) && Number.isInteger(t.r)) &&
+      Number.isInteger(board.round) && board.round>=1 && Array.isArray(board.money) &&
+      board.money.every(Number.isFinite) && Array.isArray(board.seats) &&
+      Array.isArray(board.research) && Array.isArray(board.awards);
+  }
   if (game==='ward-zero') {
     const data=progress;
     return data?.version===1 && Number.isInteger(data.highest) && data.highest>=0 && data.highest<=5 &&

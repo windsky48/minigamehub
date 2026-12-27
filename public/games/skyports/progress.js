@@ -50,7 +50,7 @@ async function loadProgress() {
        dirty = true
      }
    }
-   game = readLocal('')
+   game = window.personalGame?.progress?.board ?? readLocal('')
    if (game) { choice = game.tribe ?? 1; difficulty = game.difficulty ?? 1 }
    readyToSave = true
    home()
