@@ -10,7 +10,7 @@ interface Level {name:string;barrier:string;hp:number;bpm:number;available:numbe
 interface Actor {type:number;ally:boolean;x:number;hp:number;max:number;wait:number;lane:number;hit:number;flight?:number;attacker?:Actor}
 const el=(id:string)=>document.getElementById(id)!;
 const foes=['普通','快步','戴盔','重型','疾袭'];
-const enemyStats=[[32,20,7],[22,43,6],[85,16,10],[170,12,18],[48,108,9]];
+const enemyStats=[[60,20,19],[49,43,19],[100,16,21],[195,12,26],[64,108,20]];
 let units:Fighter[], levels:Level[], level:Level, selected=0, cleared=0, active=false;
 let actors:Actor[]=[], queue:{at:number,type:number}[]=[], elapsed=0, supply=0, base=0, wall=0, beat=0,nextBeat=0;
 const runnerType=4;
