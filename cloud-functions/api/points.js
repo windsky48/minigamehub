@@ -1,5 +1,6 @@
 import {redis,completedDays} from '../../server/ledger.mjs';
 import {json,read} from '../../server/account.mjs';
+import {rewardBalance} from '../../server/reward-points.mjs';
 import {DAILY_POINTS} from '../../shared/daily.mjs';
 import {offers} from '../../shared/exchange.mjs';
 
@@ -21,15 +22,19 @@ export async function onRequest(context){
   if(!write && request.method!=='GET') return json(null,405);
   if(write && request.headers.get('origin')!==new URL(env.SITE_URL).origin) return json(null,403);
   const days=await completedDays(player.sub);
-  const earned=days*DAILY_POINTS;
+  let reward;
+  try { reward=await rewardBalance(env,player.sub); }
+  catch { return json('微信积分查询失败，请稍后重试',503); }
+  const earned=days*DAILY_POINTS+reward.points;
+  const wechat=reward.bound===undefined ? {} : {wechatBound:reward.bound,adPoints:reward.points};
   const key='minigamehub:points:'+player.sub;
   // Never display gross earnings as spendable when the debit ledger is offline.
   if(!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
-    return write?json('兑换服务尚未配置',503):json({earned,days,balance:null});
+    return write?json('兑换服务尚未配置',503):json({earned,days,balance:null,...wechat});
   try{
     if(!write){
       const spent=Number(await redis(env,['HGET',key,'spent']) || 0);
-      return json({earned,balance:earned-spent,days});
+      return json({earned,balance:earned-spent,days,...wechat});
     }
     const body=await request.json().catch(()=>null);
     if(!body || !Object.hasOwn(offers,body.game) || !/^[a-f0-9-]{36}$/.test(body.id)) return json('兑换参数无效',400);

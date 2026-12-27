@@ -38,6 +38,8 @@ public/games/tap-stars/
 
 构建时，`published` 条目会自动出现在首页、标签筛选和 `/games/tap-stars` 游玩页，并生成分享信息。无需修改页面或路由。`draft` 条目不会出现在列表中，也不会生成游玩页。`public/` 下的文件仍可通过直接地址访问，请勿放入私密内容。
 
+需要保留玩家进度时，按 [云存档接入教程](docs/cloud-saves.md) 配置普通玩家存档或管理员专属永久存档。
+
 ## 本地运行
 
 推荐 Node.js 24 和 npm 11。首次安装在项目根目录执行 `npm.cmd ci`，已有依赖时可跳过。macOS 和 Linux 使用 `npm` 替换 `npm.cmd`。
@@ -73,3 +75,7 @@ npm.cmd run preview
 将 `out/` 作为站点根目录。静态主机需要将 `/games/<slug>` 映射到 `/games/<slug>.html`，同时保留 `/games/<slug>/index.html` 供 iframe 直接加载。`serve.json` 仅用于本地预览。部署后分别检查游玩页直达、刷新、游戏入口和 404 状态码。
 
 `next/image` 在静态导出时使用原图，站点没有运行时图片优化服务。上传前请按推荐尺寸压缩封面。
+
+## 关系型数据库
+
+新增需要 SQL 或事务的服务端功能使用 Supabase PostgreSQL。[环境变量配置、查询示例与连接验证](docs/database.md)

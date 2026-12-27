@@ -42,3 +42,4 @@ next-env.d.ts
 
 !.env.example
 *.log
+/game-projects/skyports/saves.sqlite*

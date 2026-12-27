@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "skyports",
+    title: "浮空航纪 · 星海诸港",
+    description: "探索浮空群岛，经营港口，与电脑或好友轮流争夺群岛控制权。",
+    cover: "/games/skyports/cover.png",
+    tags: ["策略", "回合制"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-27",
+    status: "published",
+  },
+  {
     slug: "ward-zero",
     title: "暗域迷宫",
     description: "举起手电，穿过地下病区、泵站、矿井、冷库与地铁，寻找五座迷宫的出口。",

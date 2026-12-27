@@ -2,6 +2,7 @@ import {getStore} from '@edgeone/pages-blob';
 import {createHash} from 'node:crypto';
 import {read,json,isAdmin,accountStore} from '../../server/account.mjs';
 import {redis,completedDays} from '../../server/ledger.mjs';
+import {rewardBalance} from '../../server/reward-points.mjs';
 import {DAILY_POINTS} from '../../shared/daily.mjs';
 
 async function erasePlayer(id,env){
@@ -39,7 +40,10 @@ export async function onRequestPost(context){
   if(body.action==='points'){
     if(!Number.isSafeInteger(body.amount) || body.amount<0 || body.amount>2147483647) return json('请输入有效积分',400);
     if(await access.get('deleted/'+id)) return json('账号已删除',409);
-    const earned=await completedDays(id)*DAILY_POINTS;
+    let reward;
+    try { reward=await rewardBalance(env,id); }
+    catch { return json('微信积分查询失败，请稍后重试',503); }
+    const earned=await completedDays(id)*DAILY_POINTS+reward.points;
     // Balance is earned minus spent. A negative spent value represents an admin credit.
     await redis(env,['HSET','minigamehub:points:'+id,'spent',String(earned-body.amount)]);
     return json(true);

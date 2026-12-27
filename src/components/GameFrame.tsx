@@ -14,7 +14,7 @@ export default function GameFrame({ slug, title }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const game = frame.current;
-    if (!game || !["color-pairs","star-dodge","ward-zero"].includes(slug)) return;
+    if (!game || !["color-pairs","star-dodge","ward-zero","skyports"].includes(slug)) return;
     const disconnect = connectGame(game, slug, setSaveStatus);
     game.src = "/games/"+slug+"/index.html"+(slug==="star-dodge"?"#hub":"");
     return disconnect;
@@ -109,11 +109,11 @@ export default function GameFrame({ slug, title }: Props) {
       <PersonalGame key={slug} game={slug} />
       <iframe
         title={`${title}游戏`}
-        src={["star-dodge","color-pairs","ward-zero"].includes(slug) ? undefined : `/games/${slug}/index.html`}
+        src={["star-dodge","color-pairs","ward-zero","skyports"].includes(slug) ? undefined : `/games/${slug}/index.html`}
         ref={frame}
         loading="lazy"
         // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。
-        sandbox={["pixel-nightwatch", "optical-illusion", "cat-closet"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
+        sandbox={slug === "skyports" ? "allow-scripts allow-same-origin allow-modals" : ["pixel-nightwatch", "optical-illusion", "cat-closet"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
         allow="autoplay; fullscreen"
         className={`w-full border-0 ${fullscreen ? "min-h-0 flex-1" : "h-[70dvh] min-h-[32rem] max-h-[52rem]"}`}
       />
