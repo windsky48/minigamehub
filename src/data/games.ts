@@ -72,6 +72,16 @@ export const games: readonly GameMeta[] = [
     status: "published",
   },
   {
+    slug: "star-match",
+    title: "星石消消乐",
+    description: "交换相邻星石，利用连锁消除，在 20 步内收集 24 颗星星。",
+    cover: "/games/star-match/cover.png",
+    tags: ["益智", "消除"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-27",
+    status: "published",
+  },
+  {
     slug: "color-pairs",
     title: "彩色配对",
     description: "翻开卡片，用尽可能少的步数找出所有相同图案。",
