@@ -7,7 +7,7 @@ interface Window {
 }
 interface Fighter {name:string; damage:number; interval:number; reduction:number; hp:number; speed:number; cost:number; color:string}
 interface Level {name:string;barrier:string;hp:number;bpm:number;available:number;initial:number[][];waves:number[][]}
-interface Actor {type:number;ally:boolean;x:number;hp:number;max:number;wait:number;lane:number;hit:number;attacker?:Actor}
+interface Actor {type:number;ally:boolean;x:number;hp:number;max:number;wait:number;lane:number;hit:number;flight?:number;attacker?:Actor}
 const el=(id:string)=>document.getElementById(id)!;
 const foes=['普通','快步','戴盔','重型','疾袭'];
 const enemyStats=[[32,20,7],[22,43,6],[85,16,10],[170,12,18],[48,108,9]];
@@ -148,7 +148,7 @@ function spawn(type:number,ally:boolean,x:number){
 function start(i:number){
  if(i>cleared)return;
  if(!ac)ac=new AudioContext();void ac.resume();
- surgeStarted=false;selected=i;level=levels[i];actors=[];marks=[];elapsed=beat=nextBeat=0;supply=window.hubPersonal?.supply ?? 42;base=120;wall=level.hp;
+ departure=null;vanOffset=driveTime=0;surgeStarted=false;selected=i;level=levels[i];actors=[];marks=[];elapsed=beat=nextBeat=0;supply=window.hubPersonal?.supply ?? 42;base=120;wall=level.hp;
  queue=level.waves.flatMap(([at,...types])=>types.map((type,j)=>({at:at+j,type})));
  level.initial.forEach(([type,pos])=>spawn(type,false,pos*fieldWidth/100));
  for(const id of ['routes','deck','actions'])el(id).replaceChildren();
@@ -171,8 +171,44 @@ function finish(win:boolean){
  if(win)el('details').textContent='通关奖励　+'+payout+' 零件　·　+1 补给券';
  button('actions',win&&selected<levels.length-1?'前往下一站':'重新挑战',()=>start(win&&selected<levels.length-1?selected+1:selected),true);button('actions','返回选关',()=>routes(selected));
 }
+let departure:'boarding'|'driving'|null=null;
+let vanOffset=0, driveTime=0;
+function boardVan(){
+ departure='boarding';
+ actors=actors.filter(a=>a.hp>0);
+ for(const a of actors)a.hit=0;
+ marks=[];
+ el('deck').replaceChildren();
+ el('hud').textContent='道路已打通 · 全员返回车内';
+ (el('home') as HTMLButtonElement).disabled=true;
+}
+function advanceDeparture(dt:number){
+ if(departure==='boarding'){
+   for(const a of actors)if(a.ally)a.x=Math.max(37,a.x-135*dt);
+   actors=actors.filter(a=>!a.ally||a.x>37);
+   if(!actors.some(a=>a.ally)){
+     departure='driving';
+     el('hud').textContent='全员上车 · 公交车出发';
+     if(fx)tone(45,.65,'sawtooth',.04,120);
+   }
+ }else{
+   driveTime+=dt;
+   vanOffset+=Math.min(240,180*driveTime)*dt;
+   for(const a of actors){
+     if(a.flight===undefined && a.x<=vanOffset+54){a.flight=0;sound(0)}
+     if(a.flight!==undefined){a.flight+=dt;a.x+=310*dt}
+   }
+   if(vanOffset>fieldWidth+18){
+     departure=null;
+     (el('home') as HTMLButtonElement).disabled=false;
+     finish(true);return;
+   }
+ }
+ draw();
+}
 function tick(dt:number){
  if(!active||document.hidden||window.personalGame?.paused)return;
+ if(departure){advanceDeparture(dt);return}
  elapsed+=dt;supply=Math.min(80,supply+dt*2.2);
  if(!surgeStarted&&elapsed>surgeTime)launchSurge();
  while(queue.length&&queue[0].at<=elapsed){const e=queue.shift()!;spawn(e.type,false,fieldWidth-10);if(e.type===1||e.type===3)sound(e.type===1?3:2)}
@@ -201,7 +237,8 @@ function tick(dt:number){
  if(target){if(a.ally&&target.type===runnerType)target.attacker=a;target.hp-=a.ally?power(a.type):e[2];if(!a.ally&&a.type===3)target.x=Math.max(58,target.x-8);sound(0)}
  else if(a.ally){const dmg=structure(a.type);wall=Math.max(0,wall-dmg);marks.push({x:barrierX,y:121,text:'−'+dmg,ttl:.65});sound(1)}
  else{base=Math.max(0,base-e[2]);sound(2)}
- if(wall===0||base===0){finish(wall===0);return}
+ if(wall===0){boardVan();return}
+ if(base===0){finish(false);return}
  }
  actors=actors.filter(a=>a.hp>0);marks=marks.filter(m=>(m.ttl-=dt)>0);hud();draw();
 }
@@ -216,18 +253,25 @@ function draw(){
  ctx.save();
  ctx.translate(0,-cameraTop);
  ctx.drawImage(bg[selected],-60,0,480,208);
+ ctx.save();ctx.translate(vanOffset,0);
  // Armored dispatch van and breakable street furniture.
  rect(7,132,40,24,'#c47b48');rect(42,141,12,15,'#d39a65');rect(10,136,22,8,'#38545c');rect(37,136,7,7,'#99bfc0');rect(8,150,45,3,'#ffda99');
  for(const x of [17,24,36])rect(x,136,.7,8,'#bcab86');
  rect(35,145,.5,8,'#855435');rect(37,146,2.3,.7,'#503f3a');rect(51,147,2.5,1.3,'#ffe4a6');
  for(const x of [13,41]){rect(x,153,8,8,'#222c32');rect(x+2,155,4,4,'#8a9490')}
+ ctx.restore();
+ if(wall>0){
  const wood=['#b6825b','#a3b0ae','#80989a','#ae7656','#abb5ad','#a6a286','#9b866a','#729391','#859499','#bd946a'][selected];rect(barrierX+3,139,4,25,wood);rect(barrierX+15,138,4,26,wood);
  const slats=wall/level.hp>.6?4:wall/level.hp>.3?3:2;
  for(let k=0;k<slats;k++){rect(barrierX,139+k*6,21,4,wood);rect(barrierX+2,140+k*6,2,1,'#364049')}
+ }
  for(const a of [...actors].sort((a,b)=>a.lane-b.lane)){
  const f=a.ally?1:-1,x=a.x+(a.hit>0?2*f:0),y=155+a.lane*6;
  ctx.save();
- ctx.translate(x,y);ctx.scale(actorScale,actorScale);ctx.translate(-x,-y);
+ ctx.translate(x,y);
+ if(a.flight!==undefined){ctx.translate(0,-190*a.flight+135*a.flight*a.flight);ctx.rotate(a.flight*5)}
+ if(departure==='boarding'&&a.ally)ctx.scale(-1,1);
+ ctx.scale(actorScale,actorScale);ctx.translate(-x,-y);
  const coat=a.ally?units[a.type].color:['#85987c','#b18676','#73889a','#746876','#ce7853'][a.type],skin=a.ally?'#e3b48c':'#afbf86';
  const stride=a.hit?0:Math.round(Math.sin(elapsed*10+x)*2),wide=!a.ally&&a.type===3?3:0;
  rect(x-5,y,11+wide,2,'#364046');rect(x-4+stride,y-6,3,7,'#25343d');rect(x+2-stride,y-6,3,7,'#25343d');

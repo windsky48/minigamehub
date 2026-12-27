@@ -189,6 +189,8 @@ function start(i) {
     if (!ac)
         ac = new AudioContext();
     void ac.resume();
+    departure = null;
+    vanOffset = driveTime = 0;
     surgeStarted = false;
     selected = i;
     level = levels[i];
@@ -241,9 +243,60 @@ function finish(win) {
     button('actions', win && selected < levels.length - 1 ? '前往下一站' : '重新挑战', () => start(win && selected < levels.length - 1 ? selected + 1 : selected), true);
     button('actions', '返回选关', () => routes(selected));
 }
+let departure = null;
+let vanOffset = 0, driveTime = 0;
+function boardVan() {
+    departure = 'boarding';
+    actors = actors.filter(a => a.hp > 0);
+    for (const a of actors)
+        a.hit = 0;
+    marks = [];
+    el('deck').replaceChildren();
+    el('hud').textContent = '道路已打通 · 全员返回车内';
+    el('home').disabled = true;
+}
+function advanceDeparture(dt) {
+    if (departure === 'boarding') {
+        for (const a of actors)
+            if (a.ally)
+                a.x = Math.max(37, a.x - 135 * dt);
+        actors = actors.filter(a => !a.ally || a.x > 37);
+        if (!actors.some(a => a.ally)) {
+            departure = 'driving';
+            el('hud').textContent = '全员上车 · 公交车出发';
+            if (fx)
+                tone(45, .65, 'sawtooth', .04, 120);
+        }
+    }
+    else {
+        driveTime += dt;
+        vanOffset += Math.min(240, 180 * driveTime) * dt;
+        for (const a of actors) {
+            if (a.flight === undefined && a.x <= vanOffset + 54) {
+                a.flight = 0;
+                sound(0);
+            }
+            if (a.flight !== undefined) {
+                a.flight += dt;
+                a.x += 310 * dt;
+            }
+        }
+        if (vanOffset > fieldWidth + 18) {
+            departure = null;
+            el('home').disabled = false;
+            finish(true);
+            return;
+        }
+    }
+    draw();
+}
 function tick(dt) {
     if (!active || document.hidden || window.personalGame?.paused)
         return;
+    if (departure) {
+        advanceDeparture(dt);
+        return;
+    }
     elapsed += dt;
     supply = Math.min(80, supply + dt * 2.2);
     if (!surgeStarted && elapsed > surgeTime)
@@ -316,8 +369,12 @@ function tick(dt) {
             base = Math.max(0, base - e[2]);
             sound(2);
         }
-        if (wall === 0 || base === 0) {
-            finish(wall === 0);
+        if (wall === 0) {
+            boardVan();
+            return;
+        }
+        if (base === 0) {
+            finish(false);
             return;
         }
     }
@@ -337,6 +394,8 @@ function draw() {
     ctx.save();
     ctx.translate(0, -cameraTop);
     ctx.drawImage(bg[selected], -60, 0, 480, 208);
+    ctx.save();
+    ctx.translate(vanOffset, 0);
     // Armored dispatch van and breakable street furniture.
     rect(7, 132, 40, 24, '#c47b48');
     rect(42, 141, 12, 15, '#d39a65');
@@ -352,18 +411,27 @@ function draw() {
         rect(x, 153, 8, 8, '#222c32');
         rect(x + 2, 155, 4, 4, '#8a9490');
     }
-    const wood = ['#b6825b', '#a3b0ae', '#80989a', '#ae7656', '#abb5ad', '#a6a286', '#9b866a', '#729391', '#859499', '#bd946a'][selected];
-    rect(barrierX + 3, 139, 4, 25, wood);
-    rect(barrierX + 15, 138, 4, 26, wood);
-    const slats = wall / level.hp > .6 ? 4 : wall / level.hp > .3 ? 3 : 2;
-    for (let k = 0; k < slats; k++) {
-        rect(barrierX, 139 + k * 6, 21, 4, wood);
-        rect(barrierX + 2, 140 + k * 6, 2, 1, '#364049');
+    ctx.restore();
+    if (wall > 0) {
+        const wood = ['#b6825b', '#a3b0ae', '#80989a', '#ae7656', '#abb5ad', '#a6a286', '#9b866a', '#729391', '#859499', '#bd946a'][selected];
+        rect(barrierX + 3, 139, 4, 25, wood);
+        rect(barrierX + 15, 138, 4, 26, wood);
+        const slats = wall / level.hp > .6 ? 4 : wall / level.hp > .3 ? 3 : 2;
+        for (let k = 0; k < slats; k++) {
+            rect(barrierX, 139 + k * 6, 21, 4, wood);
+            rect(barrierX + 2, 140 + k * 6, 2, 1, '#364049');
+        }
     }
     for (const a of [...actors].sort((a, b) => a.lane - b.lane)) {
         const f = a.ally ? 1 : -1, x = a.x + (a.hit > 0 ? 2 * f : 0), y = 155 + a.lane * 6;
         ctx.save();
         ctx.translate(x, y);
+        if (a.flight !== undefined) {
+            ctx.translate(0, -190 * a.flight + 135 * a.flight * a.flight);
+            ctx.rotate(a.flight * 5);
+        }
+        if (departure === 'boarding' && a.ally)
+            ctx.scale(-1, 1);
         ctx.scale(actorScale, actorScale);
         ctx.translate(-x, -y);
         const coat = a.ally ? units[a.type].color : ['#85987c', '#b18676', '#73889a', '#746876', '#ce7853'][a.type], skin = a.ally ? '#e3b48c' : '#afbf86';

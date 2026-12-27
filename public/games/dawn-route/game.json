@@ -55,7 +55,7 @@
     {
       "name": "晨雾站台",
       "barrier": "木板",
-      "hp": 100,
+      "hp": 820,
       "bpm": 76,
       "available": 2,
       "initial": [
@@ -88,7 +88,7 @@
     {
       "name": "雨棚夜市",
       "barrier": "货架",
-      "hp": 210,
+      "hp": 860,
       "bpm": 96,
       "available": 4,
       "initial": [
@@ -131,7 +131,7 @@
     {
       "name": "隧道泵站",
       "barrier": "隔离架",
-      "hp": 320,
+      "hp": 900,
       "bpm": 108,
       "available": 5,
       "initial": [
@@ -179,7 +179,7 @@
     {
       "name": "沿江货栈",
       "barrier": "集装箱挡板",
-      "hp": 420,
+      "hp": 940,
       "bpm": 100,
       "available": 5,
       "initial": [
@@ -238,7 +238,7 @@
     {
       "name": "高架检修桥",
       "barrier": "检修围栏",
-      "hp": 540,
+      "hp": 980,
       "bpm": 112,
       "available": 5,
       "initial": [
@@ -302,7 +302,7 @@
     {
       "name": "北线终点场",
       "barrier": "封锁闸门",
-      "hp": 680,
+      "hp": 1020,
       "bpm": 116,
       "available": 5,
       "initial": [
@@ -368,7 +368,7 @@
     {
       "name": "风车堤岸",
       "barrier": "防汛挡板",
-      "hp": 740,
+      "hp": 1060,
       "bpm": 104,
       "available": 5,
       "initial": [
@@ -433,7 +433,7 @@
     {
       "name": "南港船坞",
       "barrier": "船坞钢架",
-      "hp": 820,
+      "hp": 1100,
       "bpm": 108,
       "available": 5,
       "initial": [
@@ -499,7 +499,7 @@
     {
       "name": "山脊雷达站",
       "barrier": "通信围栏",
-      "hp": 900,
+      "hp": 1140,
       "bpm": 118,
       "available": 5,
       "initial": [
@@ -566,7 +566,7 @@
     {
       "name": "曙光撤离港",
       "barrier": "撤离区闸门",
-      "hp": 1000,
+      "hp": 1180,
       "bpm": 124,
       "available": 5,
       "initial": [
