@@ -14,7 +14,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "skyports",
     title: "浮空航纪 · 星海诸港",
-    description: "探索浮空群岛，经营港口，与电脑或好友轮流争夺群岛控制权。",
+    description: "发展村庄、研究科技，带兵攻占敌方主城，或在限定回合内争夺声望。支持双人联机。",
     cover: "/games/skyports/cover.png",
     tags: ["策略", "回合制"],
     author: "MiniGameHub",
@@ -24,7 +24,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "ward-zero",
     title: "暗域迷宫",
-    description: "举起手电，穿过地下病区、泵站、矿井、冷库与地铁，寻找五座迷宫的出口。",
+    description: "穿过五座第一人称迷宫，搜查房间，收集钥匙或碎片，找到绿灯下的出口。",
     cover: "/games/ward-zero/cover.png",
     tags: ["恐怖", "3D迷宫"],
     author: "MiniGameHub",
@@ -34,7 +34,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "dawn-route",
     title: "黎明疏运线",
-    description: "派遣近战队员守住指挥车，拆除路障，打通十站疏运线路。",
+    description: "派遣救援队抵御尸潮，保护指挥车，拆除路障，打通十站疏运线路。",
     cover: "/games/dawn-route/stage0.png",
     tags: ["策略", "像素"],
     author: "MiniGameHub",
@@ -44,7 +44,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "cat-closet",
     title: "猫咪试衣间",
-    description: "挑选头饰、服装和配件，为猫咪搭配出门造型。",
+    description: "挑选头饰、服装和配件，调整猫咪的毛色与斑点，保存喜欢的造型。",
     cover: "/games/cat-closet/orange-tabby.jpg",
     tags: ["休闲", "换装"],
     author: "MiniGameHub",
@@ -54,7 +54,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "optical-illusion",
     title: "眼见为虚",
-    description: "观察容易误导你的图片和文字，破解八道视觉错觉谜题。",
+    description: "限时挑战八道观察题，比较图形大小和颜色，识破文字陷阱。",
     cover: "/games/optical-illusion/cover.svg",
     tags: ["益智", "观察"],
     author: "MiniGameHub",
@@ -64,7 +64,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "star-dodge",
     title: "星际闪避",
-    description: "闪避陨石，拾取七种补给，逐关升级火力，挑战每五关的双倍耐久陨石带。",
+    description: "驾驶自动射击的飞船迎战陨石与敌舰，收集十种补给，在补给站花星币强化飞船，每十关挑战首领。",
     cover: "/games/star-dodge/cover.webp",
     tags: ["街机", "反应"],
     author: "MiniGameHub",
@@ -84,7 +84,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "color-pairs",
     title: "彩色配对",
-    description: "翻开卡片，用尽可能少的步数找出所有相同图案。",
+    description: "在倒计时结束前翻出所有相同图案，挑战用更少的步数逐关通关。",
     cover: "/games/color-pairs/cover.webp",
     tags: ["益智", "记忆"],
     author: "MiniGameHub",
@@ -94,7 +94,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "slot-machine",
     title: "星光老虎机",
-    description: "点击摇杆或按空格键转动滚轮，凑齐三个相同图案赢取虚拟金币。",
+    description: "点击摇杆或按空格键旋转滚轮。两个图案相同可得 1 枚虚拟金币，三个相同奖励更高。",
     cover: "/games/slot-machine/cover.webp",
     tags: ["街机", "运气"],
     author: "MiniGameHub",
@@ -104,7 +104,7 @@ export const games: readonly GameMeta[] = [
   {
     slug: "pixel-nightwatch",
     title: "像素守夜人",
-    description: "像素风塔防，去付费版，装备升级、每日挑战、无尽模式。",
+    description: "升级装备，抵御一波波敌人，闯过关卡，再试试每日挑战和无尽模式。",
     cover: "/games/pixel-nightwatch/cover.webp",
     tags: ["塔防", "策略"],
     author: "MiniGameHub",
