@@ -12,6 +12,26 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "midnight-verdict",
+    title: "零点审判",
+    description: "观察能量芯余量，亲手操作裁决器与十种道具，在三轮审判中击败面具审判官。",
+    cover: "/games/midnight-verdict/cover.svg",
+    tags: ["3D", "策略", "回合制"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-28",
+    status: "published",
+  },
+  {
+    slug: "midnight-band",
+    title: "午夜频段",
+    description: "与失控电台轮流分配未知信号，扫描干扰、积攒电量，抢先切断对方的连接。",
+    cover: "/games/midnight-band/cover.svg",
+    tags: ["策略", "回合制"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-28",
+    status: "published",
+  },
+  {
     slug: "snake",
     title: "贪吃蛇",
     description: "与人机蛇一起穿行林地，自由转向收集浆果，每吃五颗加速一次。",

@@ -211,9 +211,34 @@ function panelHit(door,rx,ry){
  const depth=near>.001?near:far;
  return {depth,u:Math.min(.999,Math.max(0,(along+depth*a)/.94))};
 }
+function panelDistance(door,a,b){
+ const px=a-door.col-.03,py=b-door.row-.03;
+ const u=Math.min(1,Math.max(0,(px*door.dx+py*door.dy)/(.94*.94)));
+ return Math.hypot(px-u*door.dx,py-u*door.dy);
+}
+function canStand(a,b){
+ const radius=.16;
+ for(let row=Math.floor(b-radius);row<=Math.floor(b+radius);row++){
+  for(let col=Math.floor(a-radius);col<=Math.floor(a+radius);col++){
+   const tile=map[row]?.[col];
+   if(!tile||tile==='#')return false;
+  }
+ }
+ // Include the panel thickness even when the player's centre is in the next tile.
+ const reach=radius+.018;
+ for(let row=Math.floor(b-reach);row<=Math.floor(b+reach);row++){
+  for(let col=Math.floor(a-reach);col<=Math.floor(a+reach);col++){
+   const door=doors.get(row*map[0].length+col);
+   if(!door)continue;
+   const gap=panelDistance(door,a,b);
+   if(gap<reach && gap<panelDistance(door,x,y)+1e-8)return false;
+  }
+ }
+ return true;
+}
 function nearbyDoor(){
  const col=Math.floor(x),row=Math.floor(y);
- for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+ for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
   if(map[row+dy]?.[col+dx]==='D'&&!doors.get((row+dy)*map[0].length+col+dx).opening)return [col+dx,row+dy];
  }
  return null;
@@ -310,10 +335,12 @@ function updateStamina(distance, sprinting, dt){
  el('run').disabled=exhausted;
  el('run').setAttribute('aria-pressed',String(touchRun));
 }
-function enterStage(index){
+let layoutVersion=2;
+function enterStage(index,version=2){
+ layoutVersion=version;
  stamina=100;exhausted=false;touchRun=false;updateStamina(0,false,0);
  opened=[];stage=index;
- const floor=buildFloor(levels[index].map);map=floor.tiles;rooms=floor.rooms;
+ const floor=buildFloor(version===1?levels[index].map:branchingPlans[index]);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
  indexDoors();spawnWatcher();resetPuzzle();
  buildTextures();
@@ -364,6 +391,8 @@ function screen(next){
  document.body.classList.toggle('capturing',next==='capture');
  el('panel').hidden=play||next==='capture';el('pause').hidden=!play;el('pad').hidden=!play||!touch;
  el('hint').textContent=touch?(play?'滑动转向　':'方向键移动 · 滑动转向'):'WASD 移动 · Shift 跑步 · ← → 转向';
+ el('options').hidden=!['pause','home'].includes(next);
+ el('options').open=false;
  el('goal').hidden=!play;el('energy').hidden=!play;
  el('openRoom').hidden=!play||!nearbyDoor();
  el('parts').hidden=next!=='assemble';
@@ -405,7 +434,7 @@ for(const b of el('pad').querySelectorAll('[data-key]')){
  b.onlostpointercapture=e=>fingers.delete(e.pointerId);
 }
 canvas.onpointerdown=e=>{if(state==='play'&&!look){look={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId)}};
-canvas.onpointermove=e=>{if(look?.id===e.pointerId){angle+=(e.clientX-look.x)*.006;look.x=e.clientX}};
+canvas.onpointermove=e=>{if(look?.id===e.pointerId){angle+=(e.clientX-look.x)*.006*preferences.sensitivity;look.x=e.clientX}};
 canvas.onlostpointercapture=()=>look=null;
 // The private session bootstrap is served only to the signed-in administrator.
 function createRadar(){
@@ -414,10 +443,10 @@ function createRadar(){
  panel.open=true;
  panel.hidden=true;
  panel.style.cssText='position:fixed;top:calc(5vh + 46px);right:5vw;width:min(32vw,36vh,210px);z-index:3;background:#101810ed;color:#ebefda;border:1px solid #626e5e;border-radius:6px;padding:4px;font:12px system-ui';
- panel.innerHTML='<summary style="cursor:pointer">小地图</summary><svg role="img" aria-label="迷宫地图，青色箭头是自己，红色圆环是守望者" style="display:block;width:100%;height:auto;background:#19211e" xmlns="http://www.w3.org/2000/svg"><path fill="#92a197"/><circle r="1.2" stroke="#ff766e" stroke-width=".65" fill="#3b1719"/><path d="M1.65 0 -1.05 -1.05 -.65 0 -1.05 1.05Z" fill="#64ffeb" stroke="#10322e" stroke-width=".25"/></svg><span style="color:#64ffeb">➤ 自己</span>　<span style="color:#ff766e">○ 守望者</span>';
+ panel.innerHTML='<summary style="cursor:pointer">小地图</summary><svg role="img" aria-label="迷宫地图，青色箭头是自己，红色圆环是守望者" style="display:block;width:100%;height:auto;background:#19211e" xmlns="http://www.w3.org/2000/svg"><path fill="#92a197"/><path fill="#3267ec" stroke="#d7edff" stroke-width=".3"/><path fill="#66ff94" stroke="#173a20" stroke-width=".3"/><path fill="#ffd059" stroke="#62490c" stroke-width=".35"/><circle r="1.2" stroke="#ff766e" stroke-width=".65" fill="#3b1719"/><path d="M1.65 0 -1.05 -1.05 -.65 0 -1.05 1.05Z" fill="#64ffeb" stroke="#10322e" stroke-width=".25"/></svg><span style="color:#64ffeb">➤ 自己</span>　<span style="color:#ff766e">○ 守望者</span><br>蓝方块 入口 · 绿三角 出口 · 金菱形 钥匙';
  document.body.append(panel);
  const svg=panel.querySelector('svg');
- const [floor,enemy,player]=svg.children;
+ const [floor,entrance,exit,loot,enemy,player]=svg.children;
  let terrain;
  return ()=>{
   panel.hidden=state!=='play';
@@ -430,7 +459,13 @@ function createRadar(){
     if(tile!=='#')cells.push(`M${i} ${j}h1v1h-1z`);
    }));
    floor.setAttribute('d',cells.join(''));
+   entrance.setAttribute('d','M2 2h3v3H2z');
+   const row=map.findIndex(line=>line.includes('E'));
+   const col=map[row].indexOf('E');
+   exit.setAttribute('d',`M${col+.5} ${row-1.2}l1.8 3h-3.6z`);
   }
+  const markers=pieces.filter(p=>!p.taken).map(p=>`M${p.col+.5} ${p.row-1}l1.5 1.5-1.5 1.5-1.5-1.5z`).join('');
+  if(loot.getAttribute('d')!==markers)loot.setAttribute('d',markers);
   enemy.setAttribute('cx',watcher.x);
   enemy.setAttribute('cy',watcher.y);
   player.setAttribute('transform',`translate(${x} ${y}) rotate(${angle*180/Math.PI})`);
@@ -443,14 +478,18 @@ function frame(t){
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  if(state==='play' && !window.personalGame?.paused){
   animateDoors(dt);elapsed+=dt;const pressed=k=>Number(keys.has(k)||[...fingers.values()].includes(k));
-  angle+=(pressed('arrowright')-pressed('arrowleft'))*dt*2;
+  angle+=(pressed('arrowright')-pressed('arrowleft'))*dt*2*preferences.sensitivity;
   const f=Math.max(pressed('w'),pressed('arrowup'))-Math.max(pressed('s'),pressed('arrowdown')),s=pressed('d')-pressed('a');
   const sprinting=!exhausted&&(keys.has('shift')||touchRun);
   const step=dt*(sprinting?runSpeed:2.3)*(window.hubPersonal?.stride ?? 100)/100/Math.max(1,Math.hypot(f,s));
   const vx=step*(f*Math.cos(angle)-s*Math.sin(angle)),vy=step*(f*Math.sin(angle)+s*Math.cos(angle));
-  const clear=(a,b)=>[-.16,.16].every(i=>[-.16,.16].every(j=>!solid(a+i,b+j)));
+
   const fromX=x,fromY=y;
-  if(clear(x+vx,y))x+=vx;if(clear(x,y+vy))y+=vy;
+  const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)/.10));
+  for(let i=0;i<steps;i++){
+   if(canStand(x+vx/steps,y))x+=vx/steps;
+   if(canStand(x,y+vy/steps))y+=vy/steps;
+  }
   const distance=Math.hypot(x-fromX,y-fromY);
   updateStamina(distance,sprinting,dt);
   mazeAudio.update(distance,exhausted);

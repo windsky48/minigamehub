@@ -24,7 +24,7 @@ function persist(){
 }
 function checkpoint(){
  archive.current=stage;
- archive.slots[stage]={watcher:{x:watcher.x,y:watcher.y},x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
+ archive.slots[stage]= {layoutVersion,watcher:{x:watcher.x,y:watcher.y},x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
  nextCheckpoint=elapsed+10;
  persist();
 }
@@ -36,9 +36,9 @@ function finishStage(){
  persist();
 }
 function launch(index){
- enterStage(index);
- elapsed=index===archive.current?(archive.carryTime||0):0;
  const slot=archive.slots[index];
+ enterStage(index,slot?(slot.layoutVersion||1):2);
+ elapsed=index===archive.current?(archive.carryTime||0):0;
  if(slot){
   for(const [col,row] of slot.opened){if(map[row]?.[col]==='D')unlockDoor(col,row,true)}
   x=slot.x;y=slot.y;angle=slot.angle;elapsed=slot.elapsed;stamina=slot.stamina;
@@ -68,7 +68,7 @@ function selectStage(){
  });
 }
 async function readArchive(){
- loading=true;el('retry').hidden=true;el('go').disabled=true;el('selectStage').disabled=true;
+ loading=true;el('options').hidden=true;el('retry').hidden=true;el('go').disabled=true;el('selectStage').disabled=true;
  note('正在读取进度…');
  try{
   const data=window.personalGame?.progress ?? await storage.loadGame();
@@ -76,11 +76,41 @@ async function readArchive(){
    if(data.version!==1||!Number.isInteger(data.highest)||data.highest<0||data.highest>5||
      !Number.isInteger(data.current)||data.current<0||data.current>Math.min(4,data.highest)||!data.slots)throw Error();
    archive=data;
+   applyPreferences(data.preferences);
   }
   writable=true;note('进度会自动保存');
  }catch{note('存档读取失败，可重试或临时游玩');el('retry').hidden=false}
  finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;home()}
 }
+const preferences={effects:1,music:1,sensitivity:1,realImage:false,scareSeconds:.9};
+const sliderNames=['effects','music','sensitivity'];
+function applyPreferences(saved){
+ for(const name of sliderNames){
+  const slider=el(name);
+  const value=saved?.[name];
+  if(Number.isFinite(value))preferences[name]=Math.min(+slider.max,Math.max(+slider.min,value*100))/100;
+  slider.value=Math.round(preferences[name]*100);
+  el(name+'Value').textContent=slider.value+'%';
+ }
+ if(Number.isFinite(saved?.scareSeconds))preferences.scareSeconds=Math.min(3,Math.max(0,saved.scareSeconds));
+ el('scareSeconds').value=preferences.scareSeconds;
+ el('scareSecondsValue').textContent=preferences.scareSeconds?preferences.scareSeconds+' 秒':'关闭';
+ preferences.realImage=saved?.realImage===true;
+ el('realImage').checked=preferences.realImage;
+ if(preferences.realImage&&!capturePhoto.src)capturePhoto.src='capture.png';
+ mazeAudio.mix(preferences.effects,preferences.music);
+}
+for(const name of sliderNames){
+ el(name).oninput=e=>applyPreferences({...preferences,[name]:Number(e.target.value)/100});
+ el(name).onchange=()=>{archive.preferences={...preferences};persist()};
+}
+el('scareSeconds').oninput=e=>applyPreferences({...preferences,scareSeconds:Number(e.target.value)});
+el('scareSeconds').onchange=()=>{archive.preferences={...preferences};persist()};
+el('realImage').onchange=e=>{
+ applyPreferences({...preferences,realImage:e.target.checked});
+ archive.preferences={...preferences};persist();
+};
+applyPreferences();
 el('retry').onclick=readArchive;
 el('selectStage').onclick=selectStage;
 el('home').onclick=()=>{if(state==='pause')checkpoint();home()};

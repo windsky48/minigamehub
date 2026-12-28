@@ -1,6 +1,14 @@
 'use strict';
 const mazeAudio = (() => {
-  let context, noise, bus;
+  let context, noise, bus, musicBus;
+  let effectsLevel=1, musicLevel=1;
+  function mix(effects,music){
+    effectsLevel=effects;musicLevel=music;
+    if(bus){
+      bus.gain.value=.65*effects;
+      musicBus.gain.value=.65*music;
+    }
+  }
   let stride, musicAt, strangerAt, foot, breathAt;
   const sources = new Set();
   const range = (a, b) => a + Math.random() * (b - a);
@@ -15,7 +23,7 @@ const mazeAudio = (() => {
 
   function stop() {
     if (!bus) return;
-    bus.disconnect();
+    bus.disconnect();musicBus.disconnect();
     for (const source of sources) source.stop();
     sources.clear();
     bus = null;
@@ -32,7 +40,9 @@ const mazeAudio = (() => {
     }
     context.resume().catch(() => {});
     bus = context.createGain();
-    bus.gain.value = 0.65;
+    musicBus=context.createGain();
+    musicBus.connect(context.destination);
+    mix(effectsLevel,musicLevel);
     bus.connect(context.destination);
     const wind = context.createBufferSource();
     wind.buffer = noise;
@@ -59,7 +69,7 @@ const mazeAudio = (() => {
     musicAt = now + range(15, 30);
   }
 
-  function envelope(time, peak, attack, length, pan) {
+  function envelope(time, peak, attack, length, pan, destination=bus) {
     const gain = context.createGain();
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(peak, time + attack);
@@ -67,8 +77,8 @@ const mazeAudio = (() => {
     if (context.createStereoPanner) {
       const stereo = context.createStereoPanner();
       stereo.pan.value = pan;
-      gain.connect(stereo).connect(bus);
-    } else gain.connect(bus);
+      gain.connect(stereo).connect(destination);
+    } else gain.connect(destination);
     return gain;
   }
 
@@ -94,7 +104,7 @@ const mazeAudio = (() => {
       const time = now + delay;
       tone.frequency.setValueAtTime(root * ratio, time);
       tone.frequency.linearRampToValueAtTime(root * ratio * 0.977, time + length);
-      playSource(tone, envelope(time, 0.07, 0.9, length, pan), time, time + length);
+      playSource(tone, envelope(time, 0.07, 0.9, length, pan, musicBus), time, time + length);
     }
   }
 
@@ -140,5 +150,5 @@ const mazeAudio = (() => {
       musicAt = now + range(33, 64);
     }
   }
-  return { start, stop, update };
+  return { start, stop, update, mix };
 })();
