@@ -24,7 +24,7 @@ function persist(){
 }
 function checkpoint(){
  archive.current=stage;
- archive.slots[stage]= {layoutVersion,watcher:{x:watcher.x,y:watcher.y},x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
+ archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
  nextCheckpoint=elapsed+10;
  persist();
 }

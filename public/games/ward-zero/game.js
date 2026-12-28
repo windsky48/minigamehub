@@ -178,7 +178,7 @@ function animateDoors(dt){
  for(const door of doors.values()){
   if(door.closeBehind){
    const clearOfDoor=(a,b)=>Math.abs(a-door.col-.5)>.8||Math.abs(b-door.row-.5)>.8;
-   if(clearOfDoor(watcher.x,watcher.y)&&clearOfDoor(x,y)){
+   if((!watcher||clearOfDoor(watcher.x,watcher.y))&&clearOfDoor(x,y)){
     door.closeBehind=false;door.opening=false;
     map[door.row][door.col]='D';
     opened=opened.filter(([col,row])=>col!==door.col||row!==door.row);
@@ -467,8 +467,11 @@ function createRadar(){
   }
   const markers=pieces.filter(p=>!p.taken).map(p=>`M${p.col+.5} ${p.row-1}l1.5 1.5-1.5 1.5-1.5-1.5z`).join('');
   if(loot.getAttribute('d')!==markers)loot.setAttribute('d',markers);
-  enemy.setAttribute('cx',watcher.x);
-  enemy.setAttribute('cy',watcher.y);
+  enemy.style.display=watcher?'':'none';
+  if(watcher){
+   enemy.setAttribute('cx',watcher.x);
+   enemy.setAttribute('cy',watcher.y);
+  }
   player.setAttribute('transform',`translate(${x} ${y}) rotate(${angle*180/Math.PI})`);
  };
 }

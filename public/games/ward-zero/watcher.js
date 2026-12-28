@@ -18,11 +18,15 @@ function routesFrom(col,row,throughDoors=false){
 function spawnWatcher(saved){
  const width=map[0].length;
  const {cells}=routesFrom(Math.floor(x),Math.floor(y),true);
- const cell=cells.find(id=>map[Math.floor(id/width)][id%width]==='.' && Math.hypot(id%width+.5-x,Math.floor(id/width)+.5-y)>=14) ?? cells[cells.length-1];
- watcher={x:cell%width+.5,y:Math.floor(cell/width)+.5,path:[],alert:0,think:0,target:null,visits:new Map()};
- if(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&['.','E','O'].includes(map[Math.floor(saved.y)]?.[Math.floor(saved.x)])){
-  watcher.x=saved.x;watcher.y=saved.y;
- }
+ const candidates=cells.filter(id=>{
+  const col=id%width,row=Math.floor(id/width);
+  return ['.','O'].includes(map[row][col])&&Math.hypot(col+.5-x,row+.5-y)>=50;
+ });
+ const cell=candidates[Math.floor(Math.random()*candidates.length)];
+ const position=saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)
+  &&['.','E','O'].includes(map[Math.floor(saved.y)]?.[Math.floor(saved.x)])
+  ?saved:cell===undefined?null:{x:cell%width+.5,y:Math.floor(cell/width)+.5};
+ watcher=position?{...position,path:[],alert:0,think:0,target:null,visits:new Map()}:null;
 }
 function seesPlayer(){
  const dx=x-watcher.x,dy=y-watcher.y;
@@ -47,6 +51,7 @@ function planWatcher(){
  path.push(end);w.path=path.reverse();
 }
 function moveWatcher(dt,running){
+ if(!watcher)return;
  const w=watcher,distance=Math.hypot(w.x-x,w.y-y);
  w.alert=Math.max(0,w.alert-dt);w.think-=dt;
  if(w.think<=0){
@@ -92,6 +97,7 @@ watcherArt.width=48;watcherArt.height=80;
  g.fillStyle='#ffae71';g.fillRect(19,12,2,1);g.fillRect(26,12,2,1);
 }
 function drawWatcher(dx,dy,plane,t){
+ if(!watcher)return;
  const rx=watcher.x-x,ry=watcher.y-y,depth=rx*dx+ry*dy;
  if(depth<.12)return;
  const w=canvas.width,h=canvas.height,height=h*.68/depth,width=height*.6;

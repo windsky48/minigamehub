@@ -1,19 +1,13 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 
+import {useAdminAccess} from '@/lib/useAdminAccess';
 export default function AccountTools({player,onPoints}:{player:string;onPoints:()=>void}){
-  const [admin,setAdmin]=useState(false);
+  const admin=useAdminAccess(player)==='allowed';
   const [target,setTarget]=useState(player);
   const [amount,setAmount]=useState('');
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{
-    const c=new AbortController();
-    fetch('/api/auth/me',{cache:'no-store',signal:c.signal}).then(r=>r.json()).then(s=>{
-      if(!c.signal.aborted) setAdmin(s?.id===player && s.admin===true);
-    }).catch(()=>{});
-    return ()=>c.abort();
-  },[player]);
   async function act(action:string){
     const id=target.trim();
     if(!/^[a-f0-9]{64}$/.test(id)){setNotice('请输入完整的 64 位玩家编号');return;}

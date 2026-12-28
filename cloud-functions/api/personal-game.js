@@ -1,4 +1,4 @@
-import {accountStore,isAdmin,json,read} from '../../server/account.mjs';
+import {accountResponseHeaders,accountStore,isAdmin,json,read} from '../../server/account.mjs';
 import {getStore} from '@edgeone/pages-blob';
 
 const towerDamageFields = [
@@ -147,7 +147,7 @@ async function privateGame(env,game,values,progress){
   const html=await source.text();
   if(!/<html\b[^>]*>/i.test(html)) return json('游戏入口格式无效',502);
   const page=html.replace(/<html\b[^>]*>/i,tag=>tag+bootstrap);
-  return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
+  return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8',...accountResponseHeaders,
     'Referrer-Policy':'same-origin','Content-Security-Policy':"frame-ancestors 'none'",'X-Robots-Tag':'noindex'}});
 }
 

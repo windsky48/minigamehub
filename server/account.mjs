@@ -3,7 +3,8 @@ import * as oidc from 'openid-client';
 import { SignJWT, jwtVerify } from 'jose';
 import { createHash } from 'node:crypto';
 
-const options = { 'Cache-Control': 'private, no-store' };
+export const accountResponseHeaders = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+const options = accountResponseHeaders;
 export const json = (value, status = 200) => Response.json(value, {status, headers: options});
 function secret(env) {
   if (!env.SESSION_SECRET || Buffer.byteLength(env.SESSION_SECRET) < 32) throw Error('Invalid session configuration');
@@ -29,7 +30,7 @@ export async function read(context, purpose) {
   let claims;
   try { claims = (await jwtVerify(value.slice(prefix.length), secret(context.env), {audience:purpose, algorithms:['HS256']})).payload; }
   catch { return null; }
-  if(purpose==='player' && await disabled(claims.sub)) return null;
+  if(purpose==='player' && (typeof claims.sub!=='string' || !/^[a-f0-9]{64}$/.test(claims.sub) || await disabled(claims.sub))) return null;
   return claims;
 }
 export async function auth(context) {
@@ -59,6 +60,7 @@ export async function auth(context) {
   const tokens = await oidc.authorizationCodeGrant(config,new URL(redirect_uri+url.search),{
     expectedState:flow.state,expectedNonce:flow.nonce,pkceCodeVerifier:flow.verifier,idTokenExpected:true});
   const claims = tokens.claims();
+  if(typeof claims?.iss!=='string' || !claims.iss || typeof claims.sub!=='string' || !claims.sub) return json('登录身份无效',403);
   if (env.CASDOOR_ORGANIZATION && claims.owner !== env.CASDOOR_ORGANIZATION) return json('账号组织不匹配',403);
   const sub = createHash('sha256').update(JSON.stringify([claims.iss,claims.sub])).digest('hex');
   if(await disabled(sub)) return json('该账号已停用',403);

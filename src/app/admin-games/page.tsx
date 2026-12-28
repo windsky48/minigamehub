@@ -1,20 +1,13 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
+import {useAdminAccess} from '@/lib/useAdminAccess';
 import PersonalGame from '@/components/PersonalGame';
 import {getPublishedGames} from '@/lib/games';
 
 export default function AdminGames(){
   const games=getPublishedGames();
-  const [access,setAccess]=useState('loading');
+  const access=useAdminAccess();
   const [game,setGame]=useState(games[0]?.slug ?? '');
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('/api/auth/me',{cache:'no-store',signal:controller.signal})
-      .then(async r=>{if(!r.ok)throw Error();return r.json()})
-      .then(me=>setAccess(me?.admin?'allowed':'denied'))
-      .catch(()=>{if(!controller.signal.aborted)setAccess('error')});
-    return ()=>controller.abort();
-  },[]);
   return <main className="mx-auto max-w-3xl px-5 py-12">
     <h1 className="text-4xl font-black">管理员游戏中心</h1>
     {access==='allowed'?<>
