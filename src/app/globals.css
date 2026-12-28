@@ -7,3 +7,27 @@
   --color-lime-pop: #dcff78;
   --font-sans: Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
+
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .daily-board:has(.daily-board-cards) {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(122px, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 12px;
+    align-content: center;
+    align-items: start;
+  }
+
+  .daily-board-cards {
+    grid-area: 1 / 1 / 4 / 2;
+    width: min(52vw, calc((100dvh - 46px) * 4 / 3));
+    align-self: center;
+    gap: 4px;
+  }
+
+  .daily-board-toolbar, .daily-board-instructions, .daily-board-status {
+    grid-column: 2;
+    margin: 0;
+  }
+}

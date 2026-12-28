@@ -1,9 +1,10 @@
 "use client";
 import DailyRanking from './DailyRanking';
 import Link from 'next/link';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {get,set} from 'idb-keyval';
 import {challengeDay,dailyBoard,DAILY_POINTS} from '../../shared/daily.mjs';
+import {useGameFullscreen} from '@/lib/useGameFullscreen';
 import {currentPlayer} from '@/lib/library';
 
 type Round = {day:string;completed:boolean;player:string|null;steps?:number;published?:boolean};
@@ -43,6 +44,8 @@ export default function DailyChallenge({play=false}:{play?:boolean}){
 }
 
 function Board({round,onSaved}:{round:Round;onSaved:(result:{steps?:number;published?:boolean})=>void}){
+  const panel=useRef<HTMLElement>(null);
+  const {native,expanded,fullscreen,toggleFullscreen}=useGameFullscreen(panel);
   const deck=dailyBoard(round.day);
   const [moves,setMoves]=useState<number[]>([]);
   const [matched,setMatched]=useState<number[]>([]);
@@ -79,20 +82,27 @@ function Board({round,onSaved}:{round:Round;onSaved:(result:{steps?:number;publi
     setMatched(next);setOpen([]);
     if(next.length===deck.length) void finish(trace);
   }
-  return <section className="mt-6 rounded-3xl bg-white p-6 shadow-sm">
-    <p className="text-sm">{round.day} · 北京时间零点更新</p>
+  return <section ref={panel} className={`daily-board bg-white p-4 ${native?'h-full w-full overflow-auto':expanded?'fixed inset-0 z-50 h-dvh overflow-auto':'mt-6 rounded-3xl shadow-sm'}`}>
+    <div className="daily-board-toolbar flex flex-wrap items-center gap-2">
+      <p className="text-sm">{round.day} · 北京时间零点更新</p>
+      {(!round.completed || fullscreen) && <button type="button" aria-pressed={fullscreen} onClick={toggleFullscreen}
+        className="ml-auto rounded-full bg-lime-pop px-3 py-1.5 text-sm font-bold text-ink">{fullscreen?'退出全屏':'横屏全屏'}</button>}
+      {fullscreen && <p className="w-full text-xs landscape:hidden [@media(pointer:fine)]:hidden">将手机转为横屏以获得更大的游玩区域。</p>}
+    </div>
     {round.completed?<p className="mt-5 text-xl font-bold">今日挑战已完成！{round.player && ('已获得 '+DAILY_POINTS+' 站点积分。')}</p>:<>
-      <p className="my-4">每次翻两张牌，在 100 步内找齐 6 对图案。</p>
-      <div className="grid grid-cols-4 gap-2">{deck.map((face,i)=>{
+      <p className="daily-board-instructions my-4">每次翻两张牌，在 100 步内找齐 6 对图案。</p>
+      <div className="daily-board-cards grid grid-cols-4 gap-2">{deck.map((face,i)=>{
         const shown=open.includes(i)||matched.includes(i);
         return <button key={i} disabled={mismatch || shown || moves.length>=200} onClick={()=>flip(i)}
           aria-label={'第 '+(i+1)+' 张，'+(shown?face:'未翻开')}
           className={'aspect-square rounded-xl text-2xl font-bold '+(matched.includes(i)?'bg-lime-pop':shown?'bg-white border border-grape':'bg-grape text-white')}>{shown?face:'✦'}</button>;
       })}</div>
-      <p className="mt-3" aria-live="polite">已配对 {matched.length/2}/6 · {moves.length/2} 步</p>
-      {busy && <p role="status">正在保存…</p>}
-      {status && <button disabled={busy} onClick={()=>finish(moves)}>{status}</button>}
-      {moves.length===200 && matched.length<12 && <button onClick={()=>{setMoves([]);setMatched([]);setOpen([]);}}>步数已用完，重新挑战</button>}
+      <div className="daily-board-status">
+        <p className="mt-3" aria-live="polite">已配对 {matched.length/2}/6 · {moves.length/2} 步</p>
+        {busy && <p role="status">正在保存…</p>}
+        {status && <button disabled={busy} onClick={()=>finish(moves)}>{status}</button>}
+        {moves.length===200 && matched.length<12 && <button onClick={()=>{setMoves([]);setMatched([]);setOpen([]);}}>步数已用完，重新挑战</button>}
+      </div>
     </>}
   </section>;
 }

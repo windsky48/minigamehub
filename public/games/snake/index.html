@@ -65,7 +65,29 @@
     }
     #stick{width:90px;height:90px;display:grid;place-items:center;border:2px solid #779778;border-radius:50%;background:#244a3a;touch-action:none;user-select:none;cursor:grab}
     #knob{width:36px;height:36px;background:#bee58c;border-radius:50%;pointer-events:none}
-  </style>
+
+@media (orientation: landscape) and (max-height: 600px) {
+  main {
+    width: min(96vw, 820px);
+    margin: 0 auto;
+    padding: 6px 0;
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(132px, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 6px 16px;
+    align-items: center;
+  }
+  canvas {
+    grid-area: 1 / 1 / 4 / 2;
+    width: min(calc(100dvh - 12px), 62vw);
+    margin: 0;
+  }
+  header, footer { justify-content: flex-start; }
+  h1, p { margin: 0; }
+  #stick { width: clamp(54px, 26dvh, 90px); height: auto; aspect-ratio: 1; }
+  #knob { width: 40%; height: auto; aspect-ratio: 1; }
+}
+</style>
   <main>
     <header>
       <h1>贪吃蛇</h1>

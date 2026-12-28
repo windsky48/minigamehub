@@ -83,3 +83,23 @@ dd { color:#fff7de; font: 900 max(18px,5.2cqw)/1.06 ui-monospace,Consolas,monosp
   .paytable li { gap: 1cqw; }
   .paytable svg { width: 8.5cqw; }
 }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  body { padding: 6px 0; }
+  .stage {
+    width: min(90vw, 800px);
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(110px, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 4px clamp(20px, 9vw, 90px);
+    align-items: center;
+  }
+  .machine {
+    grid-area: 1 / 1 / 3 / 2;
+    width: min(49vw, calc((100dvh - 12px) * 1.05));
+    container-type: inline-size;
+  }
+  #status, .paytable { margin: 0; }
+  .paytable ul { flex-wrap: wrap; gap: 4px; }
+  .paytable svg { width: clamp(20px, 5vw, 36px); }
+}

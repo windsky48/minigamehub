@@ -94,6 +94,24 @@ body:has(#menu:not([hidden])){overflow:hidden}
 .tools{display:flex;gap:5px;flex-wrap:wrap}
 .tools button{flex:auto;width:auto;padding:5px 9px;font-size:14px}
 dialog input{padding:10px;margin:10px 0}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  header, footer { padding: 4px 10px; gap: 5px; }
+  button { padding: 4px 8px; }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 29%);
+    gap: 6px;
+    min-height: 0;
+    padding: 0 6px;
+    align-items: stretch;
+  }
+  #map, aside { height: max(160px, calc(100dvh - 90px)); max-height: none; }
+  aside { overflow: auto; min-width: 0; padding: 6px; margin: 0; }
+  aside button { margin-top: 4px; }
+  aside hr { margin: 6px 0; }
+  dialog { max-height: 94dvh; overflow: auto; }
+}
 </style>
 <div id="menu"></div>
 <header><h1>✧ 浮空航纪</h1><div id="stats"></div><button onclick="help()">航行指南</button></header>

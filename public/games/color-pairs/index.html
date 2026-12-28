@@ -11,7 +11,39 @@
 .card.flipped .front,.card.matched .front{opacity:1}
 .card.flipped .back,.card.matched .back{opacity:0}
 .card.flipped .back,.card.matched .back{pointer-events:none}
-table{width:100%;border-collapse:collapse}th,td{padding:5px;border-bottom:1px solid #e5eee9}@media(prefers-reduced-motion:reduce){.confetti,.time.warn,.matched .front{animation:none!important}}}</style></head><body><main><h1>🌼 彩色配对 · 清新闯关</h1><p class="sub">翻开彩色卡牌，记住轨迹，逐关突破。</p><div class="hud"><div class="pill">第 <b id="level">1</b> 关</div><div class="pill time">剩余 <b id="timer">30</b> 秒</div><div class="pill">配对 <b id="progress">0 / 6</b></div><div class="pill">步数 <b id="moves">0</b></div><div class="pill">连击 <b id="combo">0</b></div><button class="btn" id="mute">🔊 音效</button><button class="btn" id="restart">重新开始</button><button class="btn" id="retry">重试本关</button></div><div id="board" class="board" role="grid" aria-label="记忆配对棋盘"></div><section class="panel"><h2>🏆 最佳成绩</h2><div id="records" class="records">尚无通关记录</div></section></main><div id="overlay" class="overlay"><div class="modal" id="modal"></div></div>
+table{width:100%;border-collapse:collapse}th,td{padding:5px;border-bottom:1px solid #e5eee9}@media(prefers-reduced-motion:reduce){.confetti,.time.warn,.matched .front{animation:none!important}}
+@media (orientation: landscape) and (max-height: 600px) {
+  main {
+    width: min(96vw, 1100px);
+    padding: 8px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(148px, 26%);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 6px 12px;
+    align-items: start;
+  }
+  h1, .sub, .hud, .panel { grid-column: 2; }
+  h1 { font-size: clamp(16px, 3vw, 25px); }
+  .sub, .panel { margin: 0; }
+  .hud, .records { gap: 4px; }
+  .hud { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pill, .btn, .panel { padding: 3px 4px; font-size: 12px; }
+  .panel { max-height: 22dvh; overflow: auto; }
+  .board {
+    grid-area: 1 / 1 / 5 / 2;
+    width: 100%;
+    height: calc(100dvh - 16px);
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-auto-rows: minmax(30px, 1fr);
+    gap: 4px;
+    align-self: start;
+    margin: 0;
+  }
+  .card { aspect-ratio: auto; }
+  .front, .back { font-size: clamp(16px, 8dvh, 36px); border-radius: 10px; }
+  .modal { max-height: 94dvh; overflow: auto; }
+}
+</style></head><body><main><h1>🌼 彩色配对 · 清新闯关</h1><p class="sub">翻开彩色卡牌，记住轨迹，逐关突破。</p><div class="hud"><div class="pill">第 <b id="level">1</b> 关</div><div class="pill time">剩余 <b id="timer">30</b> 秒</div><div class="pill">配对 <b id="progress">0 / 6</b></div><div class="pill">步数 <b id="moves">0</b></div><div class="pill">连击 <b id="combo">0</b></div><button class="btn" id="mute">🔊 音效</button><button class="btn" id="restart">重新开始</button><button class="btn" id="retry">重试本关</button></div><div id="board" class="board" role="grid" aria-label="记忆配对棋盘"></div><section class="panel"><h2>🏆 最佳成绩</h2><div id="records" class="records">尚无通关记录</div></section></main><div id="overlay" class="overlay"><div class="modal" id="modal"></div></div>
 <script src="/sdk/benefits.js" data-game="color-pairs"></script>
 <script src="/sdk/minigamehub.js"></script>
 <script>

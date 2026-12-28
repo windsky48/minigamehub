@@ -6,6 +6,43 @@
 #notice:not(:empty){color:#ffe0aa;background:#18252de8;padding:9px 12px;width:fit-content;margin-bottom:12px}
 #panel.workshop:before,#panel.depot:before{background:linear-gradient(90deg,#16262cf5 15%,#1e2d34d6 65%,#18262e99)}
 .station #actions button{padding:13px 20px}.station #actions button:nth-last-child(-n+2){background:#28464b;color:#e4ede5}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  main { padding: 6px 10px; }
+  header { margin-bottom: 5px; }
+  button { padding: 5px 9px; }
+  h1 { font-size: clamp(24px, 6dvh, 42px); }
+  #panel, #panel.station {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 38%);
+    gap: 3px 10px;
+    align-content: start;
+    min-height: 0;
+    padding: 8px;
+  }
+  #panel > :not(#actions) { grid-column: 1; }
+  #panel #actions { grid-area: 1 / 2 / span 5 / 3; align-content: start; }
+  .station #actions button { padding: 5px 9px; }
+  #details:not(:empty), #notice:not(:empty) { margin: 2px 0; padding: 3px 6px; }
+  #panel p { margin: 4px 0; }
+  #hud, #deck, #routes { margin: 5px 0; gap: 4px; }
+  main:has(#arena:not([hidden]) canvas) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(134px, 25%);
+    gap: 3px 8px;
+    align-content: start;
+  }
+  main:has(#arena:not([hidden]) canvas) > header,
+  main:has(#arena:not([hidden]) canvas) > #routes { grid-column: 1 / -1; }
+  #arena:not([hidden]):has(canvas) { grid-column: 1; grid-row: 3 / span 2; align-self: start; }
+  #arena canvas {
+    width: min(100%, calc((100dvh - 55px) * 360 / 156)) !important;
+    margin-inline: auto;
+  }
+  main:has(#arena:not([hidden]) canvas) #hud,
+  main:has(#arena:not([hidden]) canvas) #deck { grid-column: 2; align-content: start; }
+  #deck button { min-width: 0; }
+}
 </style><main><header><strong>黎明疏运线</strong><nav><button id="home">主界面</button><button id="music">音乐</button><button id="fx">音效</button></nav></header><div id="routes"></div><section id="panel"><small id="label"></small><h1 id="title">黎明疏运线</h1><p id="copy">正在载入线路…</p><div id="details"></div><div id="notice" role="status"></div><nav id="actions"></nav></section><div id="hud"></div><div id="arena"></div><div id="deck"></div></main><script src="../../sdk/benefits.js" data-game="dawn-route" data-revive></script>
 <script src="phaser.min.js"></script><script src="offline-config.js"></script><script src="../../sdk/minigamehub.js"></script><script src="../../sdk/cloud-storage.js" data-keys="dawn-route-inventory dawn-route-progress dawn-route-music dawn-route-fx" data-entry="./game.js"></script></html>
 

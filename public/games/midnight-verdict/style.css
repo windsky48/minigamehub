@@ -7,3 +7,9 @@
 .portal{transform:scale(.24);background:radial-gradient(ellipse,#575746,#273233 78%);box-shadow:0 0 0 2px #8b8974,0 0 60px 14px #090e10}
 .portal .door{box-shadow:0 0 0 12px #171f20,0 0 18px 16px #606454}
 #entry.kick .passage,#entry.kick .portal{background:transparent}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  dialog { max-height: 92dvh; overflow: auto; }
+  #paper { top: 50%; max-height: 88dvh; }
+  nav { gap: 8px; }
+}
