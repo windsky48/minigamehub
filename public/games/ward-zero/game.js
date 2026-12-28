@@ -125,7 +125,7 @@ for(let variant=0;variant<5;variant++){
 }
 }
 // Space corridor junctions six tiles apart so each room has solid walls and a threshold.
-function buildFloor(plan) {
+function buildFloor(plan, roomPlan = plan) {
  const width=(plan[0].length-3)*3+7, height=(plan.length-3)*3+7;
  const tiles=Array.from({length:height},()=>Array(width).fill('#'));
  const rooms=[];
@@ -135,7 +135,8 @@ function buildFloor(plan) {
    const cx=col*3,cy=row*3;
    const links=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>plan[row+dy][col+dx] !== '#');
    const start=col===1&&row===1,exit=plan[row][col]==='E';
-   const room=!start&&!exit&&(links.length===1||(col+2*row)%5===0);
+   const originalLinks=links.filter(([dx,dy])=>roomPlan[row+dy][col+dx] !== '#');
+   const room=!start&&!exit&&(originalLinks.length===1||(col+2*row)%5===0);
    tiles[cy][cx]=exit?'E':'.';
    if(room){
     rooms.push({cx,cy});
@@ -335,12 +336,15 @@ function updateStamina(distance, sprinting, dt){
  el('run').disabled=exhausted;
  el('run').setAttribute('aria-pressed',String(touchRun));
 }
-let layoutVersion=2;
-function enterStage(index,version=2){
+const currentLayoutVersion=3;
+let layoutVersion=currentLayoutVersion;
+function enterStage(index,version=currentLayoutVersion){
  layoutVersion=version;
  stamina=100;exhausted=false;touchRun=false;updateStamina(0,false,0);
  opened=[];stage=index;
- const floor=buildFloor(version===1?levels[index].map:branchingPlans[index]);map=floor.tiles;rooms=floor.rooms;
+ const originalPlan=version===1?levels[index].map:branchingPlans[index];
+ const plan=version===3?loopPlans[index]:originalPlan;
+ const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
  indexDoors();spawnWatcher();resetPuzzle();
  buildTextures();

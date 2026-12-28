@@ -37,7 +37,7 @@ function finishStage(){
 }
 function launch(index){
  const slot=archive.slots[index];
- enterStage(index,slot?(slot.layoutVersion||1):2);
+ enterStage(index,slot?(slot.layoutVersion||1):currentLayoutVersion);
  elapsed=index===archive.current?(archive.carryTime||0):0;
  if(slot){
   for(const [col,row] of slot.opened){if(map[row]?.[col]==='D')unlockDoor(col,row,true)}

@@ -106,3 +106,25 @@ const branchingPlans = [
     "#########################"
   ]
 ];
+
+function connectDeadEnds(plan) {
+  const cells = plan.map(row => [...row]);
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let row = 1; row < cells.length - 1; row += 2) {
+    for (let col = 1; col < cells[row].length - 1; col += 2) {
+      if (cells[row][col] !== '.' || (row === 1 && col === 1)) continue;
+      const links = directions.filter(([dx, dy]) => cells[row + dy][col + dx] !== '#');
+      if (links.length !== 1) continue;
+      const link = directions.find(([dx, dy]) =>
+        cells[row + dy][col + dx] === '#' && cells[row + 2 * dy]?.[col + 2 * dx] === '.'
+      );
+      if (link) {
+        const [dx, dy] = link;
+        cells[row + dy][col + dx] = '.';
+      }
+    }
+  }
+  return cells.map(row => row.join(''));
+}
+
+const loopPlans = branchingPlans.map(connectDeadEnds);
