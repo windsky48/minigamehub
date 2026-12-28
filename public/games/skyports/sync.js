@@ -1,4 +1,5 @@
 let room=null,waitingTimer,busy=false
+let turnActions=[]
 const readLocal=k=>inHub && (k==='' || typeof k==='number') ? JSON.parse(progress[k] || 'null') : JSON.parse(localStorage.getItem(key+k)||'null')
 function slots(){
  if(window.personalGame)return popup('专属存档','点击右下角「实时调节」可以保存当前地图和对局数值。')
@@ -58,20 +59,20 @@ async function connectGame(op){
    if(op==='pull')Object.assign(args,{op:'read',id,key:secret})
    if(op==='join')Object.assign(args,{id,invite:secret})
    if(op==='push')Object.assign(args,readLocal('cloud'))
-   if(['push','new','host'].includes(op)){
+   if(op==='host'){
+     if(game.personalPurchase)throw Error('已兑换晶矿的航局仅限单人游玩')
+     const {seed,size,tribe,difficulty,crystals,fog}=game
+     args.config={seed,size,tribe,difficulty,crystals,fog}
+   }
+   if(['push','new'].includes(op)){
      args.state=structuredClone(game)
-     if(op==='host'){
-       if(game.personalPurchase)throw Error('已兑换晶矿的航局仅限单人游玩');
-       Object.assign(args.state,{turns:0,mode:1})
-       args.state.money[1]=game.crystals
-     }
    }
    const r=await request(args)
    if(op==='pull'&&r.multiplayer)throw Error('请使用房间重连')
    if(['host','join'].includes(op)){
      room=credentials(r)
      localStorage.setItem(key+'room',JSON.stringify(room))
-     receive({...r,state:r.state||args.state})
+     receive(r)
    }else{
      localStorage.setItem(key+'cloud',JSON.stringify(credentials(r)))
      if(op==='pull'){
@@ -112,6 +113,7 @@ function receive(r){
  modal.oncancel=null
  modal.close()
  game=r.state
+ turnActions=[]
  if(game.over){
    game.receivedEnd=true
    game.over=r.turn===r.seat?'主城失守，战败':'统一群岛，胜利！'
@@ -122,26 +124,13 @@ async function handoff(){
  if(busy)return
  busy=true
  const original=game
- const won=game.over
  popup('双人征服','正在交接…')
  modal.lastElementChild.hidden=true
  modal.oncancel=e=>e.preventDefault()
  try{
-   game=structuredClone(original)
-   game.peace=game.attacked?0:game.peace+1
-   game.attacked=false
-   thaw()
-   swapSeat(1)
-   if(game.proposal==='received')delete game.proposal
-   else if(game.proposal==='sent')game.proposal='received'
-   if(room.seat===1)nextRound()
-   game.message='轮到你了。'+(game.proposal?'收到同盟提议，请打开外交。':'')
-   const state=game
-   game=original
-   configureTech()
-   const r=await request({...room,op:'turn',state})
+   const r=await request({...room,op:'turn',actions:turnActions})
    room=credentials(r)
-   if(won){
+   if(r.state.over){
      game.receivedEnd=true
      modal.oncancel=null
      popup('统一群岛，胜利！','<button onclick="home()">主界面</button>')

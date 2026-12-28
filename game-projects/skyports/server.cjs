@@ -12,14 +12,28 @@ http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json; charset=utf-8')
  try{
    if(req.method!=='POST'||req.url!=='/api/skyports'||req.headers['content-type']!=='application/json')throw Error('请求无效')
-   let data=''
-   req.setEncoding('utf8')
-   for await(const chunk of req){
-     data+=chunk
-     if(data.length>1500000)throw Error('存档过大')
+   if(req.headers.origin!=='http://'+req.headers.host)throw Error('来源无效')
+   const limit=1500000
+   const tooLarge=()=>{
+     res.statusCode=413
+     res.setHeader('Connection','close')
+     res.end(JSON.stringify({error:'存档过大'}))
    }
+   if(Number(req.headers['content-length'])>limit)return tooLarge()
+   const chunks=[]
+   let size=0
+   for await(const chunk of req.iterator({destroyOnReturn:false})){
+     size+=chunk.length
+     if(size>limit)return tooLarge()
+     chunks.push(chunk)
+   }
+   const data=Buffer.concat(chunks,size).toString('utf8')
    const {roomResponse}=await import('../../server/skyports.mjs')
-   const {status,body}=await roomResponse(process.env,data)
+   const {status,body}=await roomResponse(process.env,data,()=>{
+     const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+     const localHost=['127.0.0.1','localhost','[::1]'].includes(new URL(req.headers.origin).hostname)
+     return loopback && localHost ? 'standalone-local' : undefined
+   })
    res.statusCode=status
    res.end(JSON.stringify(body))
  }catch(e){res.statusCode=400;res.end(JSON.stringify({error:e.message}))}

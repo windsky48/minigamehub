@@ -69,14 +69,18 @@ function diplomacy(){
 }
 function treaty(i){
  if(game.over||allied(0,i))return
+ if(room)turnActions.push(['treaty',i])
+ applyTreaty(i)
+ render()
+ diplomacy()
+}
+function applyTreaty(i){
  if(room&&!game.proposal)game.proposal='sent'
  else{
    if(!room)game.money[0]-=6
    game.pacts.push({members:[0,i],until:game.round+2})
    delete game.proposal
  }
- render()
- diplomacy()
 }
 function borders(){
  const cities=game.tiles.filter(t=>t.port&&t.owner!==4)

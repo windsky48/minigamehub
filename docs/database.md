@@ -72,3 +72,12 @@ node --env-file=.env.local game-projects/skyports/import-sqlite.mjs "旧数据�
 ```
 
 本地独立运行游戏可使用 `node --env-file=.env.local game-projects/skyports/server.cjs`。
+
+
+## 安全升级
+
+部署新版前，在同一个 Supabase 数据库重新运行浮空航纪的 schema.sql，再执行 [play-time.sql](../server/play-time.sql)。运行角色还需要 hub_play_time 表的 SELECT、INSERT、UPDATE 和 DELETE 权限，以及相应的行级访问权限。
+
+站内创建云存档或联机房间需要登录。每个账号一小时可创建 10 条记录，总计可创建 100 条。独立服务只允许在运行服务的电脑上通过 localhost 或回环地址创建，局域网玩家可使用邀请码加入。旧访问码仍可读取，已有房间的后续回合由服务端按操作结算。新房间依据地图种子和开局设置重新生成棋盘。新版部署后请刷新游戏页面。
+
+登录玩家的时长由服务端按心跳计算，同一账号一次计一个游戏会话。历史分钟记录仍会计入个人统计。

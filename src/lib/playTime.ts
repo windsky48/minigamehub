@@ -8,7 +8,31 @@ export async function playedMinutes(player:string|null,game:string):Promise<numb
 }
 
 export function trackTime(player:string|null,game:string){
-  const session=crypto.randomUUID();
+  let session=crypto.randomUUID();
+  if(player){
+    const url='/api/time?game='+encodeURIComponent(game);
+    let pending=false;
+    async function heartbeat(){
+      if(document.hidden || pending) return;
+      pending=true;
+      try {
+        await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','x-player':player!},
+          body:JSON.stringify({session})});
+      }catch { /* The next heartbeat can start a fresh interval. */ }
+      finally {pending=false;}
+    }
+    void heartbeat();
+    const timer=window.setInterval(heartbeat,15000);
+    function visibility(){
+      session=crypto.randomUUID();
+      void heartbeat();
+    }
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange',visibility);
+    };
+  }
   let since=document.hidden?null:performance.now();
   let elapsed=0, saved=0, pending=false;
   async function flush(){
@@ -16,18 +40,7 @@ export function trackTime(player:string|null,game:string){
     if(pending || minutes<=saved) return;
     pending=true;
     try {
-      if(!player){
-        await update<Record<string,number>>('guest/time/'+game,prev=>({...prev,[session]:minutes}));
-      }else{
-        for(let minute=saved+1;minute<=minutes;minute++){
-          const r=await fetch('/api/time?game='+encodeURIComponent(game),{
-            method:'PUT',keepalive:true,headers:{'Content-Type':'application/json','x-player':player},
-            body:JSON.stringify({session,minute})
-          });
-          if(!r.ok) return;
-          saved=minute;
-        }
-      }
+      await update<Record<string,number>>('guest/time/'+game,prev=>({...prev,[session]:minutes}));
       saved=minutes;
     }catch { /* Retry unacknowledged minutes on the next tick. */ }
     finally {pending=false;}

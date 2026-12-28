@@ -404,7 +404,20 @@ function start(){
  initializeSeats(random)
  setup()
 }
+function mapNeighbors(tiles){
+ const offsets=[[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]
+ const positions=new Map(tiles.map((t,i)=>[t.q+','+t.r,i]))
+ return new Map(tiles.map(t=>[t,offsets.map(([q,r])=>positions.get((t.q+q)+','+(t.r+r)))
+   .filter(i=>i!==undefined).sort((a,b)=>a-b).map(i=>tiles[i])]))
+}
 function setup(){
+ if(window.skyportsHeadless){
+   prepare()
+   configureTech()
+   neighbors=mapNeighbors(game.tiles)
+   updateBoard()
+   return
+ }
  game.size??=20
  canvas.width=139*game.size+220
  canvas.height=97*game.size+240
@@ -422,7 +435,7 @@ function setup(){
  crest.src=portraits[game.tribe]
  configureTech()
  inspecting=false
- neighbors=new Map(game.tiles.map(t=>[t,game.tiles.filter(u=>distance(t,u)===1)]))
+ neighbors=mapNeighbors(game.tiles)
  selected=fleet(0)[0]||owned(0)[0]||game.tiles[0]
  render()
  focusUnit()
@@ -560,11 +573,15 @@ function tree(name=game.research[0]||'狩猎'){
 }
 function study(name){
  if(game.over||has(name)||!has(tech[name][0])||game.money[0]<price(name))return
+ if(room)turnActions.push(['study',name])
+ researchTopic(name)
+ render()
+ tree(name)
+}
+function researchTopic(name){
  game.money[0]-=price(name)
  game.research.push(name)
  game.message='已研究'+name+'。'
- render()
- tree(name)
 }
 function actions(t){
  offers=[]
@@ -646,12 +663,13 @@ function actions(t){
 function buy(i){
  const offer=offers[i]
  if(game.over||!offer||game.money[0]<offer.cost)return
+ if(room)turnActions.push(['buy',game.tiles.indexOf(selected),i])
  pay(offer,selected)
 
  game.message='已完成：'+offer.label
  render()
 }
-function render(){
+function updateBoard(){
  borders()
  const sources=[...owned(0),...fleet(0),...game.tiles.filter(t=>t.ship&&allied(0,t.ship.side))]
  for(const t of game.tiles){
@@ -671,6 +689,9 @@ function render(){
    award('冥想','和平使者',game.peace>=3)
    award('贸易','富商',game.money[0]>=30)
  }
+}
+function render(){
+ updateBoard()
  if(!room)storeProgress('',game)
  $('stats').innerHTML='◆ 晶矿 <b>'+game.money[0]+' (+'+playerIncome()+')</b>　村庄 '+owned(0).length+'　声望 '+score(0)
  $('turn').textContent=modes[game.mode]+' · '+game.round+(game.turns?' / '+game.turns:' 回合')
@@ -702,6 +723,7 @@ function selectTile(e){
  })
  if(!t)return
  if(targets.has(t)){
+   if(room)turnActions.push(['move',game.tiles.indexOf(selected),game.tiles.indexOf(t)])
    game.message=act(selected,t)
    if(!selected.ship)selected=t
  }else if(t.known){
@@ -770,8 +792,8 @@ function cloudSprite(variant){
   puff(118-variant*12,93,40,32)
   return sprite
 }
-const whiteCloud=cloudSprite(1)
-const fogClouds=[0,1,2,3].map(i=>cloudSprite(i))
+const whiteCloud=window.skyportsHeadless?null:cloudSprite(1)
+const fogClouds=window.skyportsHeadless?[]:[0,1,2,3].map(i=>cloudSprite(i))
 function draw(){
   ctx.clearRect(0,0,canvas.width,canvas.height)
   for(let i=0;i<105;i++){

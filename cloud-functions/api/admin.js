@@ -1,3 +1,4 @@
+import {withDatabase} from '../../server/database.mjs';
 import {getStore} from '@edgeone/pages-blob';
 import {createHash} from 'node:crypto';
 import {read,json,isAdmin,accountStore} from '../../server/account.mjs';
@@ -25,6 +26,7 @@ async function erasePlayer(id,env){
     const keys=blobs.filter(({key})=>prefix!=='daily-ranking/' || key.endsWith('/'+id));
     for(let i=0;i<keys.length;i+=20) await Promise.all(keys.slice(i,i+20).map(({key})=>storage.delete(key)));
   }
+  await withDatabase(env,db=>db.query('DELETE FROM public.hub_play_time WHERE player=$1',[id]));
   if(env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN) await redis(env,['DEL','minigamehub:points:'+id]);
 }
 

@@ -1,3 +1,4 @@
+import {readLimitedText} from '../../server/request-body.mjs';
 import {accountResponseHeaders,accountStore,isAdmin,json,read} from '../../server/account.mjs';
 import {getStore} from '@edgeone/pages-blob';
 
@@ -174,8 +175,8 @@ export async function onRequest(context){
     return play?privateGame(env,game,values):json({schema,values,live,hasSave:!!saved});
   }
   if(request.method!=='PUT' || request.headers.get('origin')!==new URL(env.SITE_URL).origin) return json('来源无效',403);
-  const raw=await request.text();
-  if(Buffer.byteLength(raw)>512*1024)return json('存档过大',413);
+  const raw=await readLimitedText(request,512*1024);
+  if(raw===null)return json('存档过大',413);
   let payload;
   try{payload=JSON.parse(raw);}catch{return json('格式无效',400);}
   const body=slot?payload?.values:payload;

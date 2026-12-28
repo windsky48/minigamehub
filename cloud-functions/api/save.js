@@ -1,3 +1,4 @@
+import {readLimitedText} from '../../server/request-body.mjs';
 import saveGames from '../../shared/save-games.json' with {type:'json'};
 import { getStore } from '@edgeone/pages-blob';
 import { json, read } from '../../server/account.mjs';
@@ -17,8 +18,8 @@ export async function onRequest(context) {
     await store.delete(key);
     return json(true);
   }
-  const raw=await request.text();
-  if(Buffer.byteLength(raw)>512*1024) return json(null,413);
+  const raw=await readLimitedText(request,512*1024);
+  if(raw===null) return json(null,413);
   let data;
   try { data=JSON.parse(raw); } catch { return json(null,400); }
   if(!data || typeof data!=='object' || Array.isArray(data)) return json(null,400);
