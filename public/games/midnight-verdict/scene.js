@@ -45,7 +45,7 @@ export function pose(actor=0,t=0,target=1,id=-1,stroke=0){
 const screen=document.createElement('canvas');screen.width=384;screen.height=152;
 const tex=new T.CanvasTexture(screen);tex.colorSpace=T.SRGBColorSpace;
 const monitor=new T.Mesh(new T.PlaneGeometry(.91,.36),new T.MeshBasicMaterial({map:tex}));monitor.position.set(1.36,.94,-.39);monitor.rotation.x=-.45;scene.add(monitor);
-export function setVitals(name,hp,n){const g=screen.getContext('2d');g.fillStyle='#182b29';g.fillRect(0,0,384,152);g.font='bold 37px sans-serif';[name,'审判官'].forEach((v,i)=>{g.fillStyle=i?'#efb09b':'#a1e5c7';g.fillText(v,12,55+i*67,230);g.fillText(hp[i]+'/'+n,265,55+i*67)});tex.needsUpdate=true}
+export function setVitals(name,hp,n){const g=screen.getContext('2d');g.fillStyle='#182b29';g.fillRect(0,0,384,152);g.font='bold 37px sans-serif';[name,'审判官'].forEach((v,i)=>{g.fillStyle=i?'#efb09b':'#a1e5c7';g.fillText(v,12,55+i*67,230);g.fillText(hp[i]+'/'+(i?n:(window.hubPersonal?.durability ?? n)),265,55+i*67)});tex.needsUpdate=true}
 export function wear(v){dealer.children[1].material.color.setHex(bone).multiplyScalar(1-v*.24)}
 export async function collapseDealer(ms){await animate(ms,p=>{dealer.rotation.z=1.18*p*p;dealer.position.y=.85-.48*p})}
 export function seatDealer(){dealer.rotation.z=0;dealer.position.y=.85}

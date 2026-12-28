@@ -48,7 +48,11 @@ function freshBoard() {
     }
   } while (!playable());
 }
+const goal=()=>window.hubPersonal?.target ?? 24;
+const snapshot=()=>({cells:[...cells],moves,stars});
+function checkpoint(){window.gameCheckpoint.write('match.run',snapshot())}
 function draw() {
+  document.querySelector('#target').textContent=goal();
   tiles.forEach((tile,i)=>{
     const p=cells[i];
     tile.textContent=shapes[p];
@@ -57,10 +61,10 @@ function draw() {
     tile.setAttribute('aria-pressed',String(i===selected));
   });
   document.querySelector('#moves').textContent=moves;
-  document.querySelector('#stars').textContent=Math.min(stars,24);
+  document.querySelector('#stars').textContent=Math.min(stars,goal());
 }
 function start() {
-  freshBoard(); moves=20; stars=0; selected=null; busy=false; gesture=null;
+  freshBoard(); moves=window.hubPersonal?.moves ?? 20; stars=0; selected=null; busy=false; gesture=null;
   restart.disabled=false;
   statusLine.textContent='滑动或点选相邻棋子，连成三个即可消除。';
   draw();
@@ -106,11 +110,11 @@ async function exchange(a,b) {
       hit=matches();
     }
     statusLine.textContent=chain>1?'连续消除 '+chain+' 轮！':'已消除，继续收集星星。';
-    if (stars>=24) statusLine.textContent='收集完成，通关！';
+    if (stars>=goal()) statusLine.textContent='收集完成，通关！';
     else if (!moves) statusLine.textContent='步数用完了，点击重玩再试一次。';
     else if (!playable()) { freshBoard(); statusLine.textContent='没有可走的步，棋盘已重新排列。'; }
   }
-  draw(); busy=stars>=24 || !moves; restart.disabled=false;
+  draw(); busy=stars>=goal() || !moves; restart.disabled=false;checkpoint();
 }
 function pick(i) {
   if (busy) return;
@@ -137,5 +141,20 @@ for (let i=0;i<64;i++) {
   };
   tile.onlostpointercapture=e=>{ if (gesture?.id===e.pointerId) gesture=null; };
 }
-restart.onclick=start;
-start();
+restart.onclick=()=>{start();busy=!moves;checkpoint()};
+const savedMatch=window.gameCheckpoint.read('match.run');
+if(savedMatch && savedMatch.cells?.length===64){
+  ({cells,moves,stars}=savedMatch);selected=gesture=null;busy=stars>=goal() || !moves;draw();
+}else {start();busy=!moves}
+window.personalGame?.attach({
+  saveHint:'保存当前棋盘、步数、已收集星星与目标。',
+  emptyHint:'请等连锁消除结束后保存。',
+  current:()=>({moves}),
+  apply(key,value){if(key==='moves')moves=value;busy=restart.disabled || stars>=goal() || !moves;draw()},
+  snapshot:()=>restart.disabled?null:snapshot()
+});
+
+window.registerBenefit?.('star-match',5,()=>stars<goal() && (!busy || !moves) && !restart.disabled,amount=>{
+ moves+=amount;busy=false;if(!playable())freshBoard();draw();checkpoint();
+ statusLine.textContent='已增加 '+amount+' 步，可以继续消除。';
+});

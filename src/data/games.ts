@@ -22,16 +22,6 @@ export const games: readonly GameMeta[] = [
     status: "published",
   },
   {
-    slug: "midnight-band",
-    title: "午夜频段",
-    description: "与失控电台轮流分配未知信号，扫描干扰、积攒电量，抢先切断对方的连接。",
-    cover: "/games/midnight-band/cover.svg",
-    tags: ["策略", "回合制"],
-    author: "MiniGameHub",
-    createdAt: "2026-12-28",
-    status: "published",
-  },
-  {
     slug: "snake",
     title: "贪吃蛇",
     description: "与人机蛇一起穿行林地，自由转向收集浆果，每吃五颗加速一次。",
@@ -141,18 +131,4 @@ export const games: readonly GameMeta[] = [
     createdAt: "2026-12-22",
     status: "published",
   },
-  {
-    slug: "beat-hop",
-    title: "节拍跳跃",
-    description: "跟随节拍起跳，跨过沿途的障碍。",
-    cover: "/games/beat-hop/cover.webp",
-    tags: ["反应", "音乐"],
-    author: "MiniGameHub",
-    createdAt: "2026-12-15",
-    status: "draft",
-  },
 ];
-
-
-
-

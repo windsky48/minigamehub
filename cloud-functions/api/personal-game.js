@@ -12,6 +12,13 @@ const towerDamageFields = [
 ]));
 
 const fields = {
+  'star-match': [['moves','剩余步数',20,0,200],['target','目标星星数',24,1,200]],
+  'snake': [
+    ['length','蛇身长度',12,12,240], ['speed','移动速度（%）',100,50,200]
+  ],
+  'midnight-verdict': [
+    ['durability','玩家耐久上限',3,1,30], ['deal','每次发放的玩家道具数',3,1,8]
+  ],
   'skyports': [
     ['crystals','晶矿余额',8,0,100000], ['stipend','每回合额外晶矿',0,0,1000],
     ['vision','基础视野（格）',2,1,12]
@@ -54,9 +61,37 @@ function settingsFor(schema, saved) {
   }));
 }
 
-const liveGames = new Set(['star-dodge','pixel-nightwatch','cat-closet','dawn-route','ward-zero','skyports']);
+const liveGames = new Set(Object.keys(fields));
 
 function validProgress(game, progress) {
+  if(game==='star-match')return Array.isArray(progress?.cells) && progress.cells.length===64 &&
+    progress.cells.every(n=>Number.isInteger(n)&&n>=0&&n<6) && Number.isSafeInteger(progress.moves) &&
+    progress.moves>=0 && Number.isSafeInteger(progress.stars) && progress.stars>=0;
+  if(game==='slot-machine')return Number.isSafeInteger(progress?.balance) && progress.balance>=0 &&
+    Array.isArray(progress.landed) && progress.landed.length===3 && progress.landed.every(n=>Number.isInteger(n)&&n>=0&&n<5);
+  if(game==='color-pairs')return Number.isInteger(progress?.level) && progress.level>=1 && progress.level<=500 &&
+    Number.isFinite(progress.seconds) && progress.seconds>=0 && typeof progress.best==='object';
+  if(game==='optical-illusion')return Array.isArray(progress?.order) && progress.order.length===8 &&
+    new Set(progress.order).size===8 && progress.order.every(n=>Number.isInteger(n)&&n>=0&&n<8) &&
+    Number.isInteger(progress.i) && progress.i>=0 && progress.i<=8 && Number.isInteger(progress.score) &&
+    progress.score>=0 && progress.score<=8;
+  if(game==='snake'){
+    const point=p=>Number.isFinite(p?.x) && Number.isFinite(p?.y);
+    return Number.isSafeInteger(progress?.best) && progress.best>=0 &&
+      Array.isArray(progress.snakes) && progress.snakes.length===4 &&
+      progress.snakes.every((s,i)=>point(s) && s.i===i && Number.isFinite(s.a) && Number.isSafeInteger(s.length) &&
+        Array.isArray(s.path) && s.path.every(point)) && Array.isArray(progress.drops) && progress.drops.every(point) &&
+      Array.isArray(progress.eaten) && progress.eaten.every(e=>Array.isArray(e) && e.length===2 && e.every(Number.isInteger)) &&
+      [progress.score,progress.elapsed,progress.cursor].every(Number.isSafeInteger);
+  }
+  if(game==='midnight-verdict')return Number.isInteger(progress?.round) && progress.round>=0 && progress.round<3 &&
+    (progress.life===undefined || (
+      ['life','stock','blocked','skip','boost','guard','known'].every(k=>Array.isArray(progress[k]) && progress[k].length===2) &&
+      progress.life.every(n=>Number.isInteger(n) && n>0 && n<=30) &&
+      progress.stock.every(s=>Array.isArray(s) && s.length<=8 && s.every(n=>Number.isInteger(n) && n>=0 && n<10)) &&
+      Array.isArray(progress.bag) && progress.bag.every(n=>[0,1,2].includes(n)) &&
+      progress.known.every(k=>k && typeof k==='object')
+    ));
   if (game==='skyports') {
     const board=progress?.board;
     return progress?.version===1 && Number.isInteger(board?.size) && board.size>0 && board.size<=28 &&
@@ -82,7 +117,7 @@ function validProgress(game, progress) {
   }
   if (game==='dawn-route') {
     return [progress?.parts,progress?.tickets,progress?.cleared].every(n=>Number.isSafeInteger(n) && n>=0) &&
-      progress.cleared<=3 && Array.isArray(progress.ranks) && progress.ranks.length===5 &&
+      progress.cleared<=10 && Array.isArray(progress.ranks) && progress.ranks.length===5 &&
       progress.ranks.every(n=>Number.isInteger(n) && n>=1 && n<=5);
   }
   if (game==='pixel-nightwatch') {

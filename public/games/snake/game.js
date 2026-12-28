@@ -72,6 +72,7 @@ function reset() {
     [100, 330],
   ].map(([x, y], i) => spawn(i, world / 2 + x, world / 2 + y));
   player = snakes[0];
+  player.length=window.hubPersonal?.length ?? 12;
   masks.fill(0);
   elapsed = cursor = score = 0;
   aim = null;
@@ -90,7 +91,7 @@ function state(value) {
 }
 function toggle() {
   if (phase === "end") reset();
-  state(phase === "play" ? "pause" : "play");
+  state(phase === "play" ? "pause" : "play");recordSnake();
 }
 function botAngle(s) {
   let nearest = Infinity,
@@ -131,7 +132,7 @@ function tick() {
     else if (aim !== null) target = aim;
     const diff = Math.atan2(Math.sin(target - s.a), Math.cos(target - s.a));
     s.a += Math.max(-0.062, Math.min(0.062, diff));
-    const speed = 2 + Math.min(0.9, Math.floor((s.length - 12) / 5) * 0.08);
+    const speed = (2 + Math.min(0.9, Math.floor((s.length - 12) / 5) * 0.08)) * (s.i ? 1 : (window.hubPersonal?.speed ?? 100)/100);
     s.x += speed * Math.cos(s.a);
     s.y += speed * Math.sin(s.a);
     if (
@@ -148,7 +149,14 @@ function tick() {
       for (let j = 0; j < s.path.length; j += 12) drops.add(s.path[j]);
       if (!s.i) {
         s.path = [];
-        state("end");
+        if(window.useBonusLife?.()){
+          const length=s.length;
+          Object.assign(s,spawn(0,world/2,world/2),{length});
+          for(const bot of snakes.slice(1))if(Math.hypot(bot.x-s.x,bot.y-s.y)<150)
+            Object.assign(bot,spawn(bot.i,s.x+350*Math.cos(bot.i*2),s.y+350*Math.sin(bot.i*2)));
+          continue;
+        }
+        state("end");recordSnake();
         return;
       }
       const a = Math.random() * Math.PI * 2;
@@ -240,7 +248,7 @@ function draw() {
   el("best").textContent = best;
 }
 function frame(now) {
-  if (phase === "play") {
+  if (phase === "play" && !window.personalGame?.paused) {
     accumulator += Math.min(100, now - previous);
     while (accumulator >= 1000 / 60 && phase === "play") {
       accumulator -= 1000 / 60;
@@ -289,3 +297,31 @@ reset();
 state("ready");
 previous = performance.now();
 requestAnimationFrame(frame);
+
+function snakeSnapshot(){
+  const eaten=[];
+  masks.forEach((bits,index)=>{if(bits)eaten.push([index,bits])});
+  return {best,snakes,score,elapsed,cursor,phase,eaten,drops:[...drops]};
+}
+{
+  const saved=window.gameCheckpoint.read('snake.run');
+  if(saved){
+    best=saved.best;
+    if(saved.snakes){
+      snakes=saved.snakes;player=snakes[0];score=saved.score;elapsed=saved.elapsed;cursor=saved.cursor;
+      for(const [index,bits] of saved.eaten)masks[index]=bits;
+      for(const fruit of saved.drops)drops.add(fruit);
+      state(saved.phase==='end'?'end':'pause');
+    }
+  }
+  window.personalGame?.attach({
+    saveHint:'保存蛇群、浆果、得分和调节值。读档后点击继续。',
+    current:()=>({length:player.length}),
+    apply(key,value){if(key==='length')player.length=value;},
+    snapshot:snakeSnapshot
+  });
+}
+
+function recordSnake(){window.gameCheckpoint.write('snake.run',snakeSnapshot())}
+setInterval(()=>{if(phase==='play')recordSnake()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)recordSnake()});

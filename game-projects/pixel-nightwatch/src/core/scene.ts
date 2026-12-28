@@ -149,6 +149,7 @@ export class Scene {
         this.life=Math.max(0,this.life-leakDamage(e.stats.leak,this.attributes))
       }else continue
       this.pool.release(i)
+      if(!this.life && (window as Window & {useBonusLife?:()=>boolean}).useBonusLife?.())this.life=this.maxLife
       if(!this.life){playSfx('defeat');this.finish();return}
     }
     if(this.mode!=='normal'&&before!==this.kills)save(this.profile)

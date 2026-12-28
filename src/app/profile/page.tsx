@@ -87,7 +87,7 @@ export default function Profile(){
         longestGameMinutes={rows.reduce((longest,row)=>Math.max(longest,row.minutes),0)}
       />
       <section className="mt-8 rounded-2xl border border-ink/15 p-5">
-        <h2 className="mb-3 text-xl font-bold">存档管理</h2>
+        <h2 className="mb-3 text-xl font-bold">普通存档管理</h2>
         {!rows.some(r=>r.hasSave) && <p>当前没有游戏存档。</p>}
         {rows.filter(r=>r.hasSave).map(r=><div key={r.slug} className="flex items-center gap-4 py-2">
           <strong className="mr-auto">{r.title}</strong>

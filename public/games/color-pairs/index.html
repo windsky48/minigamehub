@@ -12,6 +12,7 @@
 .card.flipped .back,.card.matched .back{opacity:0}
 .card.flipped .back,.card.matched .back{pointer-events:none}
 table{width:100%;border-collapse:collapse}th,td{padding:5px;border-bottom:1px solid #e5eee9}@media(prefers-reduced-motion:reduce){.confetti,.time.warn,.matched .front{animation:none!important}}}</style></head><body><main><h1>🌼 彩色配对 · 清新闯关</h1><p class="sub">翻开彩色卡牌，记住轨迹，逐关突破。</p><div class="hud"><div class="pill">第 <b id="level">1</b> 关</div><div class="pill time">剩余 <b id="timer">30</b> 秒</div><div class="pill">配对 <b id="progress">0 / 6</b></div><div class="pill">步数 <b id="moves">0</b></div><div class="pill">连击 <b id="combo">0</b></div><button class="btn" id="mute">🔊 音效</button><button class="btn" id="restart">重新开始</button><button class="btn" id="retry">重试本关</button></div><div id="board" class="board" role="grid" aria-label="记忆配对棋盘"></div><section class="panel"><h2>🏆 最佳成绩</h2><div id="records" class="records">尚无通关记录</div></section></main><div id="overlay" class="overlay"><div class="modal" id="modal"></div></div>
+<script src="/sdk/benefits.js" data-game="color-pairs"></script>
 <script src="/sdk/minigamehub.js"></script>
 <script>
 (async ()=>{
@@ -43,7 +44,7 @@ function renderRecords(){const es=Object.entries(best.levels).filter(([k,v])=>/^
 function announce(t){document.getElementById('live').textContent=t}
 // === 音效入口：WebAudio 合成短音 ===
 function beep(type){if(!CONFIG.soundEnabled||muted)return;try{audio=audio||new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value={flip:420,match:680,fail:180,win:880}[type];g.gain.value=CONFIG.soundVolume;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.12)}catch{}}
-function updateTimer(){seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));timerEl.textContent=seconds;if(seconds%5===0)saveResume();if(seconds<=0)fail()}
+function updateTimer(){if(window.personalGame?.paused){deadline=Date.now()+seconds*1000;return}seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));timerEl.textContent=seconds;if(seconds%5===0)saveResume();if(seconds<=0)fail()}
 function start(){clearInterval(timerId);clearTimeout(timeoutId);clearResume();seconds=seconds||limit();matched=0;moves=0;open=[];combo=0;locked=false;previewing=CONFIG.previewEnabled;levelEl.textContent=level;timerEl.textContent=seconds;progressEl.textContent=`0 / ${pairs()}`;movesEl.textContent='0';document.getElementById('combo').textContent='0';const chosen=[];for(let i=0;i<pairs();i++)chosen.push(pool[i%pool.length]);const deck=shuffle([...chosen,...chosen]);board.style.setProperty('--cols',Math.min(6,Math.max(4,Math.ceil(Math.sqrt(deck.length*1.35)))));board.replaceChildren();deck.forEach(([emoji,name])=>{const b=document.createElement('button');b.className='card'+(previewing?' flipped':'');b.type='button';b.setAttribute('aria-label',previewing?name:'隐藏图案');b.innerHTML=`<span class="inner"><span class="face back">✦</span><span class="face front">${emoji}</span></span>`;b.dataset.face=emoji;b.dataset.name=name;board.append(b)});if(previewing){locked=true;setTimeout(()=>{board.querySelectorAll('.card').forEach(b=>{b.classList.remove('flipped');b.setAttribute('aria-label','隐藏图案')});previewing=false;locked=false;deadline=Date.now()+seconds*1000;timerId=setInterval(updateTimer,250)},Math.max(1000,CONFIG.previewBase-level*CONFIG.previewPerLevel)*1000)}else{deadline=Date.now()+seconds*1000;timerId=setInterval(updateTimer,250)};renderRecords()}
 function flip(card){if(locked||card.classList.contains('flipped')||card.classList.contains('matched'))return;beep('flip');card.classList.add('flipped');card.setAttribute('aria-label',card.dataset.name);open.push(card);if(open.length<2)return;moves++;movesEl.textContent=moves;const[a,b]=open;open=[];if(a.dataset.face===b.dataset.face){beep('match');a.classList.add('matched');b.classList.add('matched');matched++;combo=CONFIG.comboEnabled?combo+1:0;if(combo>=CONFIG.comboThreshold){seconds+=CONFIG.comboBonus;deadline+=CONFIG.comboBonus*1000}document.getElementById('combo').textContent=combo;progressEl.textContent=`${matched} / ${pairs()}`;announce(`已配对 ${matched}/${pairs()}，连击 ${combo}`);if(matched===pairs())win()}else{beep('fail');combo=0;document.getElementById('combo').textContent='0';announce(`已配对 ${matched}/${pairs()}，连击 0`);locked=true;timeoutId=setTimeout(()=>{a.classList.remove('flipped');b.classList.remove('flipped');a.setAttribute('aria-label','隐藏图案');b.setAttribute('aria-label','隐藏图案');locked=false},650)}}
 function fail(){clearInterval(timerId);locked=true;clearResume();showModal(`<h2>⏳ 时间到</h2><p>第 ${level} 关未完成，再试一次吧！</p><button class="btn" id="again">重试本关</button><button class="btn" id="fromStart">重新开始</button>`);document.getElementById('again').onclick=()=>{hideModal();seconds=limit();start()};document.getElementById('fromStart').onclick=()=>{level=1;seconds=limit();hideModal();start()}}
@@ -51,6 +52,22 @@ function win(){clearInterval(timerId);locked=true;clearResume();beep('win');cons
 function confetti(){for(let i=0;i<55;i++){const s=document.createElement('i');s.className='confetti';s.style.left=Math.random()*100+'vw';s.style.background=['#b9dfcf','#efc6cf','#f5df9d','#c6d9ea'][i%4];s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2600)}}
 function showModal(h){modal.innerHTML=h;overlay.classList.add('show')}function hideModal(){overlay.classList.remove('show')}function closeModal(){hideModal();if(locked){locked=false;seconds=limit();start()}}
 board.setAttribute('role','grid');board.addEventListener('click',e=>{const b=e.target.closest('.card');if(b)flip(b)});document.getElementById('restart').onclick=()=>{level=1;seconds=limit();clearResume();start()};document.getElementById('retry').onclick=()=>{seconds=limit();start()};document.getElementById('mute').onclick=()=>{muted=!muted;storage.setItem('memorySound',JSON.stringify({v:1,muted}));document.getElementById('mute').textContent=muted?'🔇 音效':'🔊 音效'};document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(timerId);saveResume()}else if(!previewing&&!locked){deadline=Date.now()+seconds*1000;timerId=setInterval(updateTimer,250)}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('show'))closeModal()});
+window.registerBenefit?.('color-pairs',30,()=>!previewing && matched<pairs() && (!locked || !!document.getElementById('again')),amount=>{
+ if(seconds===0){
+   clearTimeout(timeoutId);open=[];board.querySelectorAll('.flipped:not(.matched)').forEach(card=>card.classList.remove('flipped'));
+   hideModal();locked=false;deadline=Date.now();clearInterval(timerId);timerId=setInterval(updateTimer,250);
+ }
+ deadline+=amount*1000;updateTimer();
+});
+const privateSave=window.personalGame?.progress;
+if(privateSave){level=privateSave.level;seconds=privateSave.seconds || limit();best=privateSave.best}
+window.personalGame?.attach({
+ saveHint:'保存当前关卡、剩余时间和历史成绩。读档后重排本关卡片。',
+ current:()=>({}),apply(key,value){
+   if(key==='bonus')CONFIG.comboBonus=value;
+   else{CONFIG.limitBase=value;seconds=value;deadline=Date.now()+value*1000;timerEl.textContent=value}
+ },snapshot:()=>({level,seconds,best})
+});
 const live=document.createElement('div');live.id='live';live.setAttribute('aria-live','polite');live.style.cssText='position:absolute;left:-9999px';document.body.append(live);start();
 })();
 </script></body></html>

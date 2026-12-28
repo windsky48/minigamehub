@@ -79,7 +79,7 @@ function loadInventory() {
         if (!data)
             return defaults;
         const number = (n, fallback, max = Number.MAX_SAFE_INTEGER) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? Math.min(n, max) : fallback;
-        return { parts: number(data.parts, 30), tickets: number(data.tickets, 2),
+        return { exchangeIds: Array.isArray(data.exchangeIds) ? data.exchangeIds : [], parts: number(data.parts, 30), tickets: number(data.tickets, 2),
             cleared: number(data.cleared, cleared, levels.length),
             ranks: weapons.map((_, i) => Math.max(1, number(data.ranks?.[i], 1, maxRank))) };
     }
@@ -374,8 +374,14 @@ function tick(dt) {
             return;
         }
         if (base === 0) {
-            finish(false);
-            return;
+            if (window.useBonusLife?.()) {
+                base = 120;
+                hud();
+            }
+            else {
+                finish(false);
+                return;
+            }
         }
     }
     actors = actors.filter(a => a.hp > 0);
@@ -570,3 +576,14 @@ async function boot() {
         } });
 }
 boot().catch(() => el('copy').textContent = '线路资源载入失败，请刷新重试。');
+window.registerBenefit?.('dawn-route', 30, () => !!inventory, (amount, id) => {
+    const updated = { ...inventory, parts: inventory.parts + amount, exchangeIds: [...(inventory.exchangeIds ?? []), id], cleared };
+    localStorage.setItem('dawn-route-inventory', JSON.stringify(updated));
+    inventory = updated;
+    if (!active && el('panel').className === 'station')
+        home();
+    else if (!active && el('panel').className === 'workshop')
+        equipment(equipmentIndex);
+    else if (!active && el('panel').className === 'depot')
+        depot();
+}, id => !!inventory?.exchangeIds?.includes(id));

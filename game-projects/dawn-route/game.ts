@@ -1,5 +1,7 @@
 declare const Phaser: any;
 interface Window {
+ registerBenefit?:(id:string, amount:number, available:()=>boolean, apply:(amount:number,id:string)=>void,delivered?:(id:string)=>boolean)=>void;
+ useBonusLife?:()=>boolean;
  hubPersonal?: {parts:number;tickets:number;supply:number;attackPercent:number};
  personalGame?: {paused:boolean;progress?:Inventory;attach(adapter:{
    saveHint:string;current:()=>Record<string,number>;apply:(key:string,value:number)=>void;snapshot:()=>Inventory;
@@ -50,7 +52,7 @@ function showPanel(title:string,copy:string,label:string,index:number){
 }
 const weapons=['短刀','警棍','防暴盾','撬棍','重锤'];
 const maxRank=5;
-interface Inventory {parts:number; tickets:number; ranks:number[]; cleared:number}
+interface Inventory {exchangeIds?:string[];parts:number; tickets:number; ranks:number[]; cleared:number}
 function loadInventory():Inventory {
  const defaults={parts:30,tickets:2,ranks:weapons.map(()=>1),cleared};
  try {
@@ -58,7 +60,7 @@ function loadInventory():Inventory {
    if(!data)return defaults;
    const number=(n:unknown,fallback:number,max=Number.MAX_SAFE_INTEGER)=>
      typeof n==='number'&&Number.isSafeInteger(n)&&n>=0?Math.min(n,max):fallback;
-   return {parts:number(data.parts,30),tickets:number(data.tickets,2),
+   return {exchangeIds:Array.isArray(data.exchangeIds)?data.exchangeIds:[],parts:number(data.parts,30),tickets:number(data.tickets,2),
      cleared:number(data.cleared,cleared,levels.length),
      ranks:weapons.map((_,i)=>Math.max(1,number(data.ranks?.[i],1,maxRank)))};
  }catch{return defaults}
@@ -238,7 +240,7 @@ function tick(dt:number){
  else if(a.ally){const dmg=structure(a.type);wall=Math.max(0,wall-dmg);marks.push({x:barrierX,y:121,text:'−'+dmg,ttl:.65});sound(1)}
  else{base=Math.max(0,base-e[2]);sound(2)}
  if(wall===0){boardVan();return}
- if(base===0){finish(false);return}
+ if(base===0){if(window.useBonusLife?.()){base=120;hud()}else{finish(false);return}}
  }
  actors=actors.filter(a=>a.hp>0);marks=marks.filter(m=>(m.ttl-=dt)>0);hud();draw();
 }
@@ -358,3 +360,12 @@ boot().catch(()=>el('copy').textContent='线路资源载入失败，请刷新重
 
 
 
+
+window.registerBenefit?.('dawn-route',30,()=>!!inventory,(amount,id)=>{
+ const updated={...inventory,parts:inventory.parts+amount,exchangeIds:[...(inventory.exchangeIds ?? []),id],cleared};
+ localStorage.setItem('dawn-route-inventory',JSON.stringify(updated));
+ inventory=updated;
+ if(!active && el('panel').className==='station')home();
+ else if(!active && el('panel').className==='workshop')equipment(equipmentIndex);
+ else if(!active && el('panel').className==='depot')depot();
+},id=>!!inventory?.exchangeIds?.includes(id));

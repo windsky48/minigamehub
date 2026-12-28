@@ -30,7 +30,7 @@ export function connectGame(frame: HTMLIFrameElement, game: string, report: (mes
     }
     return result;
   }
-  const expectedOrigin = game === 'skyports' ? window.location.origin : 'null';
+  const expectedOrigin = frame.sandbox.contains('allow-same-origin') ? window.location.origin : 'null';
   function receive(event:MessageEvent){
     if(event.source!==frame.contentWindow || event.origin!==expectedOrigin || event.data?.type!=='hub-storage') return;
     const port=event.ports[0], {action,data}=event.data;

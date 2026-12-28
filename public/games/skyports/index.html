@@ -110,6 +110,7 @@ dialog input{padding:10px;margin:10px 0}
 <footer><button onclick="focusUnit()">定位选中格</button><button onclick="home()">主界面</button><small>拖动平移　金点移动　红环攻击</small><button class="primary" id="end" onclick="finish()">结束回合　➜</button></footer>
 <dialog></dialog>
 <button id="saveRetry" hidden style="position:fixed;bottom:12px;left:12px;z-index:10" onclick="flushProgress()">存档失败，点击重试</button>
+<script src="/sdk/benefits.js" data-game="skyports" data-revive></script>
 <script src="/sdk/minigamehub.js"></script>
 <script>
 const $=id=>document.getElementById(id)
@@ -463,6 +464,13 @@ function options(from){
  return result
 }
 function capture(t,s){
+ const mySeat=computer?computerSeat:0;
+ if(!room && t.port && t.home===mySeat && s!==mySeat && t.owner===mySeat && window.useBonusLife?.()){
+   game.personalPurchase=true;
+   game.message='应急守军夺回了主城。';
+   summon(t,mySeat,'飞艇');
+   return;
+ }
  if(t.building&&!allied(s,t.builder))t.builder=s
  if(!t.port)return
  t.owner=s

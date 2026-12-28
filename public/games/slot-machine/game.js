@@ -8,7 +8,7 @@ const SYMBOLS = [
   { icon: 'gem', name: '宝石', prize: 30 }
 ];
 const START_BALANCE = window.hubPersonal?.balance ?? 100;
-const BET = window.hubPersonal?.bet ?? 1;
+let BET = window.hubPersonal?.bet ?? 1;
 const INITIAL_REELS = [0, 1, 2];
 const balanceEl = document.querySelector('#balance');
 const payoutEl = document.querySelector('#payout');
@@ -21,9 +21,10 @@ const reels = [...reelsEl.querySelectorAll('.reel')];
 const tracks = reels.map(reel => reel.querySelector('.track'));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-let state = 'idle';
-let balance = START_BALANCE;
-let landed = INITIAL_REELS.slice();
+const savedSlot=window.gameCheckpoint.read('slot.run');
+let state = savedSlot?'result':'idle';
+let balance = savedSlot?.balance ?? START_BALANCE;
+let landed = savedSlot?.landed ?? INITIAL_REELS.slice();
 balanceEl.textContent = balance;
 document.querySelector('#bet').textContent = BET;
 
@@ -137,6 +138,7 @@ function startSpin() {
   balance -= BET;
   const outcome = drawOutcome();
   const reward = evaluate(outcome);
+  window.gameCheckpoint.write('slot.run',{balance:balance+reward.prize,landed:outcome});
   balanceEl.textContent = balance;
   payoutEl.textContent = '0';
   balanceEl.classList.remove('bump');
@@ -163,6 +165,7 @@ function restart() {
   updateReelLabel();
   updateControls();
   spinButton.focus();
+  window.gameCheckpoint.write('slot.run',{balance,landed});
 }
 
 // 奖表和转轮复用同一份图案、名称及奖励数据。
@@ -192,3 +195,18 @@ document.addEventListener('keydown', event => {
   if (!event.repeat) startSpin();
 });
 updateControls();
+
+window.registerBenefit?.('slot-machine',20,()=>state!=='spinning',amount=>{
+ balance+=amount;window.gameCheckpoint.write('slot.run',{balance,landed});balanceEl.textContent=balance;updateControls();
+});
+
+window.personalGame?.attach({
+ saveHint:'保存当前金币和最近一轮的结果。',emptyHint:'请等转轮停下后保存。',
+ current:()=>({balance,bet:BET}),
+ apply(key,value){
+   if(key==='balance')balance=value;
+   else {BET=value;document.querySelector('#bet').textContent=value}
+   balanceEl.textContent=balance;updateControls();
+ },
+ snapshot:()=>state==='spinning'?null:{balance,landed}
+});

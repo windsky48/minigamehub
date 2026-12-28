@@ -82,3 +82,10 @@ window.personalGame?.attach({
   apply:render,
   snapshot:()=>({look:[...look]})
 });
+
+const frameKey='cat-closet-gold-frame';
+function goldFrame(){get('#portrait').style.boxShadow='inset 0 0 0 6px #e3b340';get('#portrait').style.border='5px double #bf901e'}
+if(localStorage.getItem(frameKey))goldFrame();
+window.registerBenefit?.('cat-closet',1,()=>!localStorage.getItem(frameKey) || '此浏览器已拥有金边相框',(_,id)=>{
+ localStorage.setItem(frameKey,id);goldFrame();
+},id=>localStorage.getItem(frameKey)===id);

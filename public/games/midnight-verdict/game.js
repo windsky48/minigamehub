@@ -33,7 +33,7 @@ async function reload(){
  if(round===0)return;
  note('弹仓已装填，桌旁机械臂正在发放道具。');
  for(let side=0;side<2;side++){
-  const count=3+rand(2);
+  const count=side===0 && window.hubPersonal ? window.hubPersonal.deal : 3+rand(2);
   for(let i=0;i<count;i++){
    if(stock[side].length===8)stock[side].shift();
    const id=rand(names.length);
@@ -42,13 +42,20 @@ async function reload(){
   }
  }
 }
-async function begin(n){controls();round=n;active=0;life=[max[n],max[n]];stock=[[],[]];blocked=[false,false];skip=[false,false];boost=[false,false];guard=[false,false];await reload();turn('新一批能量芯已装入。')}
+async function begin(n){controls();round=n;active=0;life=[window.hubPersonal?.durability ?? max[n],max[n]];stock=[[],[]];blocked=[false,false];skip=[false,false];boost=[false,false];guard=[false,false];await reload();turn('新一批能量芯已装入。')}
 function draw(){const c=bag.shift();history=c;known=known.map(k=>Object.fromEntries(Object.entries(k).filter(([i])=>+i>0).map(([i,v])=>[i-1,v])));return c}
 async function turn(info=''){
- controls();pose();refresh();
- if(life.some(v=>v<=0)){const won=life[1]<=0;note(won?(round===2?'铁门已开启。你通过了终审。':'本轮审判通过。'):'你的连接已中断。');controls([[won&&round<2?'进入下一轮':'返回主菜单',()=>won&&round<2?begin(round+1):showMenu()]]);return}
+ while(window.personalGame?.paused)await wait(80);
+ controls();pose();
+ if(life[0]<=0 && window.useBonusLife?.()){life[0]=max[round];active=0;info='连接已恢复，轮到你行动。'}
+ refresh();
+ if(life.some(v=>v<=0)){const won=life[1]<=0;
+ checkpoint={round:won?(round+1)%3:round};window.gameCheckpoint.write('verdict.run',checkpoint);note(won?(round===2?'铁门已开启。你通过了终审。':'本轮审判通过。'):'你的连接已中断。');controls([[won&&round<2?'进入下一轮':'返回主菜单',()=>won&&round<2?begin(round+1):showMenu()]]);return}
  if(!bag.length){await reload();refresh();info+=' 新一批能量芯已装入。'}
- if(!active){note(info+(round?' 请选择裁决器或道具。':' 请拿起裁决器。'));controls([['拿起裁决器',pickup],...stock[0].map((id,i)=>[names[id],()=>inspect(i)])]);return}
+ if(!active){
+   checkpoint=structuredClone({round,life,bag,stock,blocked,skip,boost,guard,history,known});
+   window.gameCheckpoint.write('verdict.run',checkpoint);
+   note(info+(round?' 请选择裁决器或道具。':' 请拿起裁决器。'));controls([['拿起裁决器',pickup],...stock[0].map((id,i)=>[names[id],()=>inspect(i)])]);return}
  note(info+' 审判官正在观察桌面。');await wait(850);
  const slot=stock[1].findIndex(id=>id===1?life[1]<max[round]:id===9?history!==null:id===0?known[1][0]===undefined:true);
  if(slot>=0&&rand(4)<2+round){await use(slot);return}
@@ -101,7 +108,7 @@ async function use(i,held=false){
  if(blocked[active]){blocked[active]=false;result='干扰消耗了这件道具。'}
  else switch(id){
  case 0:known[active][0]=bag[0];result=active?'审判官查看了下一芯。':'下一芯为'+chips[bag[0]]+'色。';break;
- case 1:life[active]=Math.min(max[round],life[active]+1);break;
+ case 1:life[active]=Math.min(active===0?(window.hubPersonal?.durability ?? max[round]):max[round],life[active]+1);break;
  case 2:result='移除了'+chips[draw()]+'芯。';break;
  case 3:boost[active]=true;break;
  case 4:skip[1-active]=true;break;
@@ -148,5 +155,16 @@ $('form').onsubmit=async e=>{
  if(!playerName){field.value='';field.reportValidity();return}
  $('form').hidden=true;$('#ink').textContent=playerName;$('#pen').hidden=false;$('#paper').classList.add('writing');
  await new Promise(resolve=>setTimeout(resolve,1550));$('#paper').hidden=true;
- document.body.dataset.screen='play';$('header').hidden=false;$('footer').hidden=false;await begin(0)
+ document.body.dataset.screen='play';$('header').hidden=false;$('footer').hidden=false;if(savedTurn?.life){
+   ({round,life,bag,stock,blocked,skip,boost,guard,history,known}=structuredClone(savedTurn));
+   active=0;racksChanged(stock);savedTurn=null;await turn('已恢复至你的行动回合。')
+ }else{const first=savedTurn?.round ?? 0;savedTurn=null;await begin(first)}
 };
+
+let savedTurn=window.gameCheckpoint.read('verdict.run'),checkpoint;
+window.personalGame?.attach({
+ saveHint:'保存最近一次玩家行动开始时的耐久、道具与弹仓。读档后签署继续。',
+ current:()=>({}),
+ apply(key,value){if(key==='durability' && life && life[0]>0){life[0]=value;if(checkpoint?.round===round)checkpoint.life[0]=value;refresh()}},
+ snapshot:()=>checkpoint ?? savedTurn ?? {round:round ?? 0}
+});

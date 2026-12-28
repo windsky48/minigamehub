@@ -6,8 +6,8 @@
 
 玩家从网站的游戏页进入。内嵌游戏调用 SDK，父页面负责识别玩家和写入存档。游客进度存在当前浏览器的 IndexedDB；登录后按账号和游戏保存到 EdgeOne Blob 的 `player-saves`。账号第一次读到空档、且浏览器有游客档时，父页面会询问是否复制。
 
-1. 在 [GameFrame.tsx](../src/components/GameFrame.tsx) 中找到两处包含 `ward-zero` 的存档游戏列表，将新 slug 同时加到调用 `connectGame` 的判断和 iframe 的 `src` 判断。这样父页面会先注册监听，再加载游戏。
-2. 在 [普通存档 API](../cloud-functions/api/save.js) 的游戏白名单、[个人中心读取存档](../src/lib/library.ts) 的 `readSave` 白名单中加入同一个 slug。服务端用会话里的玩家编号组成存储键，父页面负责传递 `x-player`。
+1. 在 [存档游戏清单](../shared/save-games.json) 中加入游戏 slug。游玩页、个人中心和云函数共用这份清单。
+2. 游戏若已使用 Web Storage，可参考《猫咪试衣间》：加载站点 SDK 和 [云存储适配器](../public/sdk/cloud-storage.js)，通过 `data-keys` 列出该游戏持久化的键、通过 `data-entry` 指定主脚本。适配器先读档，再启动游戏；新设备上只恢复当前登录账号的记录。
 3. 游戏 HTML 先加载 `<script src="/sdk/minigamehub.js"></script>`，再加载游戏脚本。在开始新局或启用自动保存之前读档。下面是只保存最高关卡的最小示例，`loadProgress` 在初始化时调用，`saveProgress` 在通关后调用：
 
 ```js
@@ -34,15 +34,15 @@ async function saveProgress() {
 
 界面应区分空档和读取失败：空档可以开始新局；读取失败时提供重试，防止初始值覆盖已有进度。写入失败时保留待写快照，收到成功响应再显示已保存。频繁产生检查点的游戏可参考《暗域迷宫》的 `persist` 和 `flush`，让写入按顺序完成。
 
-普通接口接受不超过 **65,536 字节**的 JSON 对象。按游戏需要保存关卡、资源、解锁项或恢复战场所需的数据。用版本字段识别旧档，在恢复前检查范围。直接打开静态游戏入口时 SDK 走浏览器本地存储；验证账号云档请从网站游戏页进入。[SDK](../public/sdk/minigamehub.js) · [父页面通信实现](../src/lib/gameBridge.ts)
+普通接口接受不超过 **512 KiB**的 JSON 对象。按游戏需要保存关卡、资源、解锁项或恢复战场所需的数据。用版本字段识别旧档，在恢复前检查范围。直接打开静态游戏入口时 SDK 走浏览器本地存储；验证账号云档请从网站游戏页进入。[SDK](../public/sdk/minigamehub.js) · [父页面通信实现](../src/lib/gameBridge.ts)
 
-**沙箱兼容性。** 现有通信层同时检查消息来自该 iframe，且来源为 `null`，适配 `sandbox="allow-scripts"`。如果游戏必须使用 `allow-same-origin`，照抄白名单会导致 SDK 请求超时。先核对该游戏现有的存储方案和消息来源，不要把来源检查改成接受任意来源。
+**沙箱兼容性。** 父页面校验消息来自当前 iframe，并根据该 iframe 的 sandbox 配置检查同源或不透明来源。
 
 ## 管理员的专属永久存档
 
-如果游戏还提供管理员实时调节，专属对局从「我的专属数值」打开。它使用独立存储键 `玩家编号/private/游戏slug`。已有的专属面板负责保存按钮、网络请求和失败提示。
+如果游戏还提供管理员实时调节，专属对局从站点导航的「管理员游戏中心」选择游戏打开。它使用独立存储键 `玩家编号/private/游戏slug`。已有的专属面板负责保存按钮、网络请求和失败提示。
 
-1. 在 [专属 API](../cloud-functions/api/personal-game.js) 的 `fields` 中声明可调字段，每项依次为键名、中文标签、默认整数、最小值、最大值。将 slug 加入 `liveGames`，并给 `validProgress` 增加该游戏的快照校验。专属快照和设置合计上限为 **512 KiB**。
+1. 在 [专属 API](../cloud-functions/api/personal-game.js) 的 `fields` 中声明可调字段，每项依次为键名、中文标签、默认整数、最小值、最大值。给 `validProgress` 增加该游戏的快照校验。专属快照和设置合计上限为 **512 KiB**。
 2. 新开专属局使用 `window.hubPersonal` 的设置；读取永久档时，初始化逻辑还要恢复 `window.personalGame?.progress`。在游戏状态就绪后挂接面板，例如：
 
 ```js

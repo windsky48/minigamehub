@@ -1,8 +1,9 @@
 "use client";
 
 import { connectGame } from "@/lib/gameBridge";
+import {offers} from '../../shared/exchange.mjs';
 import Exchange from "./Exchange";
-import PersonalGame from "./PersonalGame";
+import saveGames from '../../shared/save-games.json';
 import Favorite from "./Favorite";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -14,7 +15,7 @@ export default function GameFrame({ slug, title }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const game = frame.current;
-    if (!game || !["color-pairs","star-dodge","ward-zero","skyports"].includes(slug)) return;
+    if (!game || !saveGames.includes(slug)) return;
     const disconnect = connectGame(game, slug, setSaveStatus);
     game.src = "/games/"+slug+"/index.html"+(slug==="star-dodge"?"#hub":"");
     return disconnect;
@@ -95,7 +96,7 @@ export default function GameFrame({ slug, title }: Props) {
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2 text-sm font-bold">
         <Link href="/#games" className="py-2 hover:text-lime-pop">← 返回列表</Link>
         <span role="status">{saveStatus}</span>
-        {(slug==="pixel-nightwatch" || slug==="star-dodge") && <Exchange key={slug} game={slug} frame={frame} />}
+        {Object.keys(offers).filter(id=>id.split("/")[0]===slug).map(id=><Exchange key={id} game={id} frame={frame} />)}
         <Favorite key={slug} game={slug} />
         <button
           type="button"
@@ -106,14 +107,13 @@ export default function GameFrame({ slug, title }: Props) {
           {fullscreen ? "退出全屏" : "全屏"}
         </button>
       </div>
-      <PersonalGame key={slug} game={slug} />
       <iframe
         title={`${title}游戏`}
-        src={["star-dodge","color-pairs","ward-zero","skyports"].includes(slug) ? undefined : `/games/${slug}/index.html`}
+        src={saveGames.includes(slug) ? undefined : `/games/${slug}/index.html`}
         ref={frame}
         loading="lazy"
         // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。
-        sandbox={slug === "skyports" ? "allow-scripts allow-same-origin allow-modals" : ["pixel-nightwatch", "optical-illusion", "cat-closet"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
+        sandbox={slug === "skyports" ? "allow-scripts allow-same-origin allow-modals" : ["pixel-nightwatch", "optical-illusion", "cat-closet", "midnight-verdict", "dawn-route"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
         allow="autoplay; fullscreen"
         className={`w-full border-0 ${fullscreen ? "min-h-0 flex-1" : "h-[70dvh] min-h-[32rem] max-h-[52rem]"}`}
       />

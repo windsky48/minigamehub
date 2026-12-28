@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 export default function Account() {
-  const [player, setPlayer] = useState<{ name: string } | null>();
+  const [player, setPlayer] = useState<{ name: string; admin?: boolean } | null>();
   const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -38,6 +39,7 @@ export default function Account() {
   if (player === undefined) return <span role="status">正在读取账号…</span>;
   if (player) return (
     <form action="/api/auth/logout" method="post" className="flex items-center gap-3">
+      {player.admin && <Link href="/admin-games">管理员游戏中心</Link>}
       <span>{player.name}</span><button>退出登录</button>
     </form>
   );

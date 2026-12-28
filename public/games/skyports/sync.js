@@ -61,6 +61,7 @@ async function connectGame(op){
    if(['push','new','host'].includes(op)){
      args.state=structuredClone(game)
      if(op==='host'){
+       if(game.personalPurchase)throw Error('已兑换晶矿的航局仅限单人游玩');
        Object.assign(args.state,{turns:0,mode:1})
        args.state.money[1]=game.crystals
      }
@@ -153,3 +154,12 @@ async function handoff(){
    modal.querySelector('h2').textContent=e.message
  }finally{busy=false}
 }
+
+window.registerBenefit?.('skyports',20,()=>!!game && !room && !game.over && menu.hidden,(amount,id)=>{
+ (game.exchangeIds ??=[]).push(id);
+ game.money[0]+=amount;
+ game.personalPurchase=true;
+ render();
+},id=>!!game?.exchangeIds?.includes(id));
+
+window.canBuyRevive=()=>!!game && !room && !game.over && menu.hidden;

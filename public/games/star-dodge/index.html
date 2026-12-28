@@ -24,5 +24,6 @@ body{background:radial-gradient(ellipse at 25% 30%,#172a54,transparent 60%),#050
 .shop button:last-child{grid-column:1/-1;background:#69eaff;color:#091634;text-align:center}
 @media(max-width:620px){.shop{grid-template-columns:repeat(2,1fr)}.stat{min-width:0}.stat b{font-size:13px}.card:has(.shop){padding:10px}.shop button.choice{padding:7px}}
 </style></head><body><main><header><div><h1>✦ 星际闪避</h1><div class="sub">深空战役 / METEOR FRONT</div></div><button id="restart">重新开始</button></header><div class="hud"><div class="stat"><small>关卡</small><b id="level">1</b></div><div class="stat"><small>飞船生命</small><b id="hp">1 / 1</b></div><div class="stat"><small>陨石 / 敌舰</small><b id="count">0</b></div><div class="stat"><small>装甲血条</small><b id="armor">200 / 200</b></div><div class="stat"><small>星币</small><b id="coins">✦ 0</b></div><div class="stat"><small>增益</small><b id="buff">—</b></div></div><canvas id="game" width="960" height="540" tabindex="0"></canvas><div class="help">WASD / 方向键移动 · 自动射击 · 无盾撞击扣 1 点生命 · 拖动也可移动</div></main><div id="overlay" class="overlay"></div>
+<script src="/sdk/benefits.js" data-game="star-dodge" data-revive></script>
 <script src="/sdk/minigamehub.js"></script><script src="game.js"></script></body></html>
 

@@ -210,7 +210,7 @@ function reward(kind,target){
   text:'+'+(base+combo)+(combo?' 连击':' 星币')});
 }
 function survive(){
- if(!s.revive){
+ if(!s.revive && !window.useBonusLife?.()){
   modal('飞船损毁',`<p>第 ${s.level} 关 · 剩余 ${s.coins} 星币<br>重开后星币与强化清零。</p>`,[['从第 1 关重开',()=>reset()]]);
   return false;
  }
