@@ -1,9 +1,11 @@
 'use strict';
 const mazeAudio = (() => {
   let context, noise, bus, musicBus;
-  let effectsLevel=1, musicLevel=1;
-  function mix(effects,music){
-    effectsLevel=effects;musicLevel=music;
+  let screamBuffer, activeScream;
+  let effectsLevel=1, musicLevel=1, screamLevel=1;
+  function mix(effects,music,screamGain){
+    effectsLevel=effects;musicLevel=music;screamLevel=screamGain;
+    if(activeScream)activeScream.gain.value=.65*effects*screamGain;
     if(bus){
       bus.gain.value=.65*effects;
       musicBus.gain.value=.65*music;
@@ -34,6 +36,8 @@ const mazeAudio = (() => {
     if (!Audio || bus) return;
     if (!context) {
       context = new Audio();
+      const clip=Uint8Array.from(atob(screamMP3),ch=>ch.charCodeAt(0));
+      context.decodeAudioData(clip.buffer,buffer=>{screamBuffer=buffer},()=>{});
       noise = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = range(-1, 1);
@@ -42,7 +46,7 @@ const mazeAudio = (() => {
     bus = context.createGain();
     musicBus=context.createGain();
     musicBus.connect(context.destination);
-    mix(effectsLevel,musicLevel);
+    mix(effectsLevel,musicLevel,screamLevel);
     bus.connect(context.destination);
     const wind = context.createBufferSource();
     wind.buffer = noise;
@@ -150,5 +154,19 @@ const mazeAudio = (() => {
       musicAt = now + range(33, 64);
     }
   }
-  return { start, stop, update, mix };
+  function scream(){
+    if(!screamBuffer || activeScream || !effectsLevel || !screamLevel)return;
+    const source=context.createBufferSource();
+    source.buffer=screamBuffer;
+    const gain=context.createGain();
+    gain.gain.value=.65*effectsLevel*screamLevel;
+    source.connect(gain).connect(context.destination);
+    activeScream=gain;
+    source.onended=()=>{
+      source.disconnect();gain.disconnect();
+      activeScream=null;
+    };
+    source.start();
+  }
+  return { start, stop, update, mix, scream };
 })();

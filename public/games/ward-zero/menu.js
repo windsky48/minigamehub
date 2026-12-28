@@ -82,8 +82,8 @@ async function readArchive(){
  }catch{note('存档读取失败，可重试或临时游玩');el('retry').hidden=false}
  finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;home()}
 }
-const preferences={effects:1,music:1,sensitivity:1,realImage:false,scareSeconds:.9};
-const sliderNames=['effects','music','sensitivity'];
+const preferences={effects:1,scream:1,music:1,sensitivity:1,realImage:false,scareSeconds:.9};
+const sliderNames=['effects','scream','music','sensitivity'];
 function applyPreferences(saved){
  for(const name of sliderNames){
   const slider=el(name);
@@ -98,7 +98,7 @@ function applyPreferences(saved){
  preferences.realImage=saved?.realImage===true;
  el('realImage').checked=preferences.realImage;
  if(preferences.realImage&&!capturePhoto.src)capturePhoto.src='capture.png';
- mazeAudio.mix(preferences.effects,preferences.music);
+ mazeAudio.mix(preferences.effects,preferences.music,preferences.scream);
 }
 for(const name of sliderNames){
  el(name).oninput=e=>applyPreferences({...preferences,[name]:Number(e.target.value)/100});
