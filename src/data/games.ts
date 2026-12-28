@@ -12,6 +12,16 @@ export type GameMeta = Readonly<{
 // slug 与 public/games 下的目录名一致，且必须唯一。
 export const games: readonly GameMeta[] = [
   {
+    slug: "snake",
+    title: "贪吃蛇",
+    description: "与人机蛇一起穿行林地，自由转向收集浆果，每吃五颗加速一次。",
+    cover: "/games/snake/cover.svg",
+    tags: ["街机", "反应"],
+    author: "MiniGameHub",
+    createdAt: "2026-12-28",
+    status: "published",
+  },
+  {
     slug: "skyports",
     title: "浮空航纪 · 星海诸港",
     description: "发展村庄、研究科技，带兵攻占敌方主城，或在限定回合内争夺声望。支持双人联机。",
