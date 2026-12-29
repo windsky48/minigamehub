@@ -1,5 +1,5 @@
 import {readLimitedText} from '../../server/request-body.mjs';
-import {onRequest as personalSave} from './personal-game.js';
+import {handlePersonalGame} from '../../server/personal-game.mjs';
 import saveGames from '../../shared/save-games.json' with {type:'json'};
 import { getStore } from '@edgeone/pages-blob';
 import { json, read } from '../../server/account.mjs';
@@ -8,7 +8,7 @@ export async function onRequest(context) {
   const url=new URL(request.url);
   if(url.searchParams.get('slot')==='1'){
     if(request.method!=='PUT')return json(null,405);
-    return personalSave(context);
+    return handlePersonalGame(context);
   }
   const player=await read(context,'player');
   if(!player) return json(null,401);
