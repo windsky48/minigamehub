@@ -28,11 +28,13 @@ export async function onRequest(context) {
       await store.delete(key);
       return json(true);
     }
+    operation='request-body';
     const raw=await readLimitedText(request,512*1024);
     if(raw===null) return json(null,413);
     let data;
     try { data=JSON.parse(raw); } catch { return json(null,400); }
     if(!data || typeof data!=='object' || Array.isArray(data)) return json(null,400);
+    operation='save-blob';
     await store.setJSON(key,data);
     return json(true);
   } catch(error) {

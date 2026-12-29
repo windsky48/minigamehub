@@ -1,7 +1,12 @@
 export async function readLimitedText(request, limit) {
   if (Number(request.headers.get('content-length')) > limit) return null;
-  if (!request.body) return '';
-  const reader = request.body.getReader();
+  const body = request.body;
+  // Some cloud function runtimes expose text() without a Web ReadableStream.
+  if (typeof body?.getReader !== 'function') {
+    const text = await request.text();
+    return Buffer.byteLength(text, 'utf8') > limit ? null : text;
+  }
+  const reader = body.getReader();
   const decoder = new TextDecoder();
   let size = 0;
   let text = '';

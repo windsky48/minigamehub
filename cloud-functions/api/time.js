@@ -40,6 +40,7 @@ export async function onRequest(context) {
       return json(blobs.length+Math.floor(Number(rows[0]?.milliseconds ?? 0)/60000));
     }
     if(request.method!=='PUT' || request.headers.get('origin')!==new URL(env.SITE_URL).origin) return json(null,403);
+    operation='request-body';
     const raw=await readLimitedText(request,256);
     if(raw===null) return json(null,413);
     let body;
