@@ -59,7 +59,8 @@
       try{return JSON.parse(localStorage.getItem(key) || 'null')}catch{return null}
     },
     write(key,data){
-      if(!window.personalGame)localStorage.setItem(key,JSON.stringify(data));
+      if(window.personalGame)window.personalGame.checkpoint(data);
+      else localStorage.setItem(key,JSON.stringify(data));
     }
   };
   window.hubStorageReady=init();

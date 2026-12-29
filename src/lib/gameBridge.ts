@@ -32,8 +32,17 @@ export function connectGame(frame: HTMLIFrameElement, game: string, report: (mes
   }
   const expectedOrigin = frame.sandbox.contains('allow-same-origin') ? window.location.origin : 'null';
   function receive(event:MessageEvent){
-    if(event.source!==frame.contentWindow || event.origin!==expectedOrigin || event.data?.type!=='hub-storage') return;
+    if(event.source!==frame.contentWindow || event.origin!==expectedOrigin || !event.data) return;
     const port=event.ports[0], {action,data}=event.data;
+    if(port && game==='ward-zero' && event.data?.type==='ward-room'){
+      void fetch('/api/ward-rooms',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(data),signal:AbortSignal.timeout(7000)})
+        .then(async response=>port.postMessage(await response.json()))
+        .catch(()=>port.postMessage({error:'双人服务暂不可用'}))
+        .finally(()=>port.close());
+      return;
+    }
+    if(event.data?.type!=='hub-storage') return;
     if(!port || !['load','save'].includes(action)) return;
     queue=queue.then(async()=>{
       try {port.postMessage({value:await handle(action,data)});report('');}

@@ -2,7 +2,7 @@ let room=null,waitingTimer,busy=false
 let turnActions=[]
 const readLocal=k=>inHub && (k==='' || typeof k==='number') ? JSON.parse(progress[k] || 'null') : JSON.parse(localStorage.getItem(key+k)||'null')
 function slots(){
- if(window.personalGame)return popup('专属存档','点击右下角「实时调节」可以保存当前地图和对局数值。')
+ if(window.personalGame)return popup('专属存档','地图和对局数值会自动保存。也可在「实时调节」中手动保存。')
  let body=''
  for(let i=1;i<=5;i++){
    const save=readLocal(i)

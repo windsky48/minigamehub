@@ -320,6 +320,14 @@ function updatePuzzle(){
   if(!p.taken&&p.col===col&&p.row===row){p.taken=true;checkpoint()}
  }
  const count=pieces.filter(p=>p.taken).length;
+ if(coopRoom){
+  if(pieces.length===1&&count)hasKey=true;
+  if(count===3&&!hasKey){screen('assemble');return}
+  el('openRoom').hidden=!nearbyDoor();
+  const goal=hasKey?'钥匙已集齐 · 两人前往绿灯出口':'共同搜寻钥匙　'+count+' / '+pieces.length;
+  if(el('goal').textContent!==goal)el('goal').textContent=goal;
+  return;
+ }
  if(pieces.length===1&&count)hasKey=true;
  if(count===3&&!hasKey){screen('assemble');return}
  el('openRoom').hidden=!nearbyDoor();
@@ -396,18 +404,18 @@ let layoutVersion=currentLayoutVersion;
 const mapCapacity=10;
 let mapCharge=mapCapacity,mapHeld=false;
 let threat=0,heartPressure=0,stepPulse=0,watcherStride=0;
-function enterStage(index,version=currentLayoutVersion){
+function enterStage(index,version=currentLayoutVersion,coop=false){
  layoutVersion=version;
  mapCharge=mapCapacity;mapHeld=false;
  threat=heartPressure=stepPulse=watcherStride=0;
  stamina=100;exhausted=false;touchRun=false;updateStamina(0,false,0);
  opened=[];stage=index;
- const originalPlan=version===1?levels[index].map:branchingPlans[index];
- const plan=version===3?loopPlans[index]:originalPlan;
+ const originalPlan=coop?coopPlans[index]:version===1?levels[index].map:branchingPlans[index];
+ const plan=!coop&&version===3?loopPlans[index]:originalPlan;
  const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
  indexDoors();spawnWatcher();resetPuzzle();
- buildTextures();indexWallMarks(plan);indexTutorialSigns();
+ buildTextures();indexWallMarks(plan);if(!coop)indexTutorialSigns();
  el('location').textContent=(stage+1)+'/'+levels.length+' · '+levels[stage].name;
 }
 function render(t){
@@ -492,6 +500,7 @@ function screen(next){
  el('home').hidden=!['select','pause','between','won','caught'].includes(next);
  el('storageNote').hidden=play;el('retry').hidden=next!=='home'||writable||loading;
  if(next==='assemble')assembly();
+ updateCoopUI();
  if(next==='caught'){
   el('title').textContent='它找到你了';
   el('message').textContent='你退回了入口，收集的钥匙仍在。转过拐角甩开它，放慢脚步以免再次暴露。';
@@ -518,6 +527,7 @@ el('pause').onclick=()=>screen('pause');
 el('openRoom').onclick=openRoom;
 onkeydown=e=>{
  const k=e.key.toLowerCase();
+ if(e.target?.matches?.('input,textarea'))return;
  if(state!=='play')return;
  if(/^[1-4]$/.test(k)){e.preventDefault();if(!e.repeat)selectItem(Number(k));return}
  if(k==='e'&&!e.repeat)openRoom();
@@ -651,8 +661,10 @@ function frame(t){
   updatePuzzle();
   if(state==='play'){
    const running=sprinting&&distance>0;
+   coopRunning=running;
    const before=watcher&&[watcher.x,watcher.y];
-   moveWatcher(dt,running);
+   if(!coopRoom||coopRoom.host)moveWatcher(dt,running);
+   else followCoopWatcher(dt);
    if(state==='play'){
     updateThreat(dt,running,before&&watcher?Math.hypot(watcher.x-before[0],watcher.y-before[1]):0);
     mazeAudio.update(distance,preferences.panting?Math.max(threat,exhausted?1:0):0,heartPressure,preferences.heartbeat);

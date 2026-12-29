@@ -40,7 +40,7 @@ async function saveProgress() {
 
 ## 管理员的专属永久存档
 
-如果游戏还提供管理员实时调节，专属对局从站点导航的「管理员游戏中心」选择游戏打开。它使用独立存储键 `玩家编号/private/游戏slug`。已有的专属面板负责保存按钮、网络请求和失败提示。
+如果游戏还提供管理员实时调节，专属对局从站点导航的「管理员游戏中心」选择游戏打开。它使用独立存储键 `玩家编号/private/游戏slug`。专属局在游戏原有检查点自动保存到独立档位，每次写入同时记录进度和实时调节值。也可从实时调节面板手动保存。
 
 1. 在 [专属 API](../cloud-functions/api/personal-game.js) 的 `fields` 中声明可调字段，每项依次为键名、中文标签、默认整数、最小值、最大值。给 `validProgress` 增加该游戏的快照校验。专属快照和设置合计上限为 **512 KiB**。
 2. 新开专属局使用 `window.hubPersonal` 的设置；读取永久档时，初始化逻辑还要恢复 `window.personalGame?.progress`。在游戏状态就绪后挂接面板，例如：
@@ -65,7 +65,7 @@ window.personalGame?.attach({
 
 1. 在 `shared/save-games.json` 注册 `star-match`。游戏入口加载普通存档 SDK 和云存储适配器，声明 `data-keys="match.run"`、`data-entry="./game.js"`，确保读档完成后才启动游戏。
 2. 游戏初始化用 `gameCheckpoint.read('match.run')` 恢复棋盘。普通局在走完一步、重开或兑换步数后调用 `gameCheckpoint.write('match.run', snapshot())`。登录用户的普通档存于 `player-saves` 的 `玩家编号/游戏slug`，可在个人中心导出或删除。
-3. 在专属 API 中注册步数和目标数值，并校验棋盘快照。调用 `personalGame.attach` 实现实时修改和手动保存。在专属局，`gameCheckpoint.read` 返回专属快照，`write` 跳过普通档写入；专属面板单独保存快照与调节值。这个隔离由适配器实现，自行调用 SDK 的游戏也要保证专属对局不会写入普通账号档。
+3. 在专属 API 中注册步数和目标数值，并校验棋盘快照。调用 `personalGame.attach` 实现实时修改和手动保存。在专属局，`gameCheckpoint.read` 返回专属快照，`write` 将该检查点和调节值写入独立档位。使用浏览器存储键保存进度的游戏，需要在 `public/sdk/personal-game.js` 的 `progressKeys` 中声明会触发专属保存的键。自行调用 SDK 的游戏可在检查点调用 `window.personalGame?.checkpoint(snapshot)`。
 4. 从顶部「管理员游戏中心」进入专属局。用同一账号先保存一份普通棋盘，再在专属局设为 77 步并保存。换浏览器分别读取两份档，核对专属局保留 77 步、普通局仍是原来的棋盘和步数。删除普通档后，再确认永久专属档仍能读取。
 
 [游戏入口](../public/games/star-match/index.html) · [快照与调节实现](../public/games/star-match/game.js) · [管理员游戏中心](../src/app/admin-games/page.tsx)
@@ -75,4 +75,4 @@ window.personalGame?.attach({
 - **游客**：从游戏页开始游玩，触发一次保存，再刷新。检查游客进度恢复。
 - **账号**：在带 EdgeOne 云函数的环境登录并保存，用同一账号在另一浏览器读取。再换账号，检查各自进度独立。纯静态预览只能验证本地路径。
 - **异常**：模拟读档或写档失败，检查重试提示和原存档。用一个旧版本样本验证升级或错误处理。
-- **管理员**：专属局内修改数值，点击「保存到永久存档」，关闭页面后从「继续永久专属云存档」恢复。随后打开普通局核对正式进度；普通账号访问专属 API 应收到 403。
+- **管理员**：专属局内修改数值，继续游玩至下一个检查点，等待保存完成，关闭页面后从「继续永久专属云存档」恢复。另用一次手动保存验证同一档位。随后打开普通局核对正式进度；普通账号访问专属 API 应收到 403。

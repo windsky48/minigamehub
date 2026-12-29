@@ -1,14 +1,20 @@
 import {readLimitedText} from '../../server/request-body.mjs';
+import {onRequest as personalSave} from './personal-game.js';
 import saveGames from '../../shared/save-games.json' with {type:'json'};
 import { getStore } from '@edgeone/pages-blob';
 import { json, read } from '../../server/account.mjs';
 export async function onRequest(context) {
   const {request,env}=context;
+  const url=new URL(request.url);
+  if(url.searchParams.get('slot')==='1'){
+    if(request.method!=='PUT')return json(null,405);
+    return personalSave(context);
+  }
   const player=await read(context,'player');
   if(!player) return json(null,401);
   const expectedPlayer=request.headers.get('x-player');
   if(expectedPlayer && expectedPlayer!==player.sub) return json(null,403);
-  const game=new URL(request.url).searchParams.get('game');
+  const game=url.searchParams.get('game');
   if(!saveGames.includes(game)) return json(null,404);
   const store=getStore({name:'player-saves',consistency:'strong'});
   const key=player.sub+'/'+game;

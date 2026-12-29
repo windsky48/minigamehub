@@ -84,6 +84,7 @@ function modal(title,body,actions,choices=false){
 }
 function resume(){
  el('overlay').style.display='none';playing=true;canvas.focus({preventScroll:true});
+ void window.personalGame?.checkpoint();
 }
 function info(i){
  const [name,desc,icon,color]=items[i];
@@ -104,7 +105,10 @@ function reset(guide=false){
 }
 function stage(){
  s.level++;
- if(record!==undefined && s.level>highest){ highest=s.level; MiniGameHub.saveGame({highest}).catch(()=>{}); }
+ if(record!==undefined && s.level>highest){
+  highest=s.level;
+  if(!window.personalGame)MiniGameHub.saveGame({highest}).catch(()=>{});
+ }
  s.x=W/2;s.y=H-player.spawnBottom;s.bank=0;s.hit=0;s.cool=0;
  s.labels=[];s.hurt=false;s.lastKill=-Infinity;s.shop=null;
  s.income={meteor:0,enemy:0,boss:0,combo:0};

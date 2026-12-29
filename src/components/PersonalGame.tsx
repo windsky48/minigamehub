@@ -10,39 +10,39 @@ export default function PersonalGame({game}:{game:string}){
   const [dirty,setDirty]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState('');
+  const [error,setError]=useState(false);
+  const [attempt,setAttempt]=useState(0);
   const url='/api/personal-game?game='+encodeURIComponent(game);
   useEffect(()=>{
     const controller=new AbortController();
     async function load(){
       const options={cache:'no-store' as const,signal:controller.signal};
-      const me=await fetch('/api/auth/me',options);
-      if(!me.ok || !(await me.json())?.admin)return;
       const response=await fetch(url,options);
-      if(!response.ok) return;
+      if(!response.ok) throw Error();
       const data=await response.json();
       if(!controller.signal.aborted){
-
         setHasSave(data.hasSave);
         setFields(data.schema);
         setValues(Object.fromEntries(Object.entries(data.values).map(([k,v])=>[k,String(v)])));
       }
     }
-    void load().catch(()=>{});
+    void load().catch(()=>{if(!controller.signal.aborted)setError(true);});
     return ()=>controller.abort();
-  },[url]);
+  },[url,attempt]);
   useEffect(()=>{
-    if(!fields.length || hasSave)return;
+    if(!fields.length)return;
     const refresh=()=>fetch(url,{cache:'no-store'})
       .then(r=>r.ok?r.json():null)
       .then(data=>setHasSave(!!data?.hasSave))
       .catch(()=>{});
     window.addEventListener('focus',refresh);
     return ()=>window.removeEventListener('focus',refresh);
-  },[fields.length,hasSave,url]);
-  if(!fields.length)return null;
-  return <details open className="px-4 pb-2 text-sm">
-    <summary className="cursor-pointer text-lime-pop">我的专属数值</summary>
-    <p className="my-2">下方设置用于新开局。在对局中打开「实时调节」，点击「保存到永久存档」即可跨设备继续。</p>
+  },[fields.length,url]);
+  if(error)return <button onClick={()=>{setError(false);setAttempt(n=>n+1);}}>专属设置读取失败，点击重试</button>;
+  if(!fields.length)return <p role="status">正在读取专属设置…</p>;
+  return <details open className="px-4 py-2 text-sm">
+    <summary className="cursor-pointer text-grape">我的专属数值</summary>
+    <p className="my-2">下方设置用于新开局。专属对局在游戏检查点自动保存，也可在「实时调节」中手动保存。</p>
     {game==='pixel-nightwatch' && <p className="my-2 text-sm">各级基础伤害乘以统一倍率。100% 为原值，200% 为两倍；毒塔命中与持续伤害可分别设置。</p>}
     <form className="flex flex-wrap items-end gap-3" onSubmit={async e=>{
       e.preventDefault();setBusy(true);
@@ -58,9 +58,11 @@ export default function PersonalGame({game}:{game:string}){
         min={min} max={max} step="1" value={values[k]??''} disabled={busy} onChange={e=>{setValues({...values,[k]:e.target.value});setDirty(true);setNotice('');}}/></label>)}
       <button disabled={busy || !dirty}>保存</button>
       <button type="button" disabled={busy} onClick={()=>{setValues(Object.fromEntries(fields.map(([k,,v])=>[k,String(v)])));setDirty(true);setNotice('');}}>恢复默认值</button>
-      {!dirty && <a className="text-lime-pop underline" href={url+'&play=1'} target="_blank" rel="noopener">开始专属对局 ↗</a>}
+      {!dirty && <a className="text-grape underline" href={url+'&play=1'} onClick={event=>{
+        if(hasSave && !confirm('新对局自动保存后会覆盖此游戏的专属存档。确定开始新局？'))event.preventDefault();
+      }} target="_blank" rel="noopener">开始专属对局 ↗</a>}
     </form>
-    {hasSave && <a className="mt-2 inline-block text-lime-pop underline" href={url+'&play=1&slot=1'} target="_blank" rel="noopener">继续永久专属云存档 ↗</a>}
+    {hasSave && <a className="mt-2 inline-block text-grape underline" href={url+'&play=1&slot=1'} target="_blank" rel="noopener">继续永久专属云存档 ↗</a>}
     <p role="status">{notice}</p>
   </details>;
 }

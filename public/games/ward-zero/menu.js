@@ -20,13 +20,16 @@ async function flush(){
  }finally{writing=false}
 }
 function persist(){
- if(writable){pending=JSON.parse(JSON.stringify(archive));void flush()}
+ if(!writable)return;
+ if(window.personalGame){void window.personalGame.checkpoint(archive);return}
+ pending=JSON.parse(JSON.stringify(archive));void flush();
 }
-function checkpoint(){
+function checkpoint(save=true){
+ if(coopRoom){nextCheckpoint=elapsed+10;return}
  archive.current=stage;
  archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge};
  nextCheckpoint=elapsed+10;
- persist();
+ if(save)persist();
 }
 function finishStage(){
  archive.highest=Math.max(archive.highest,stage+1);
@@ -69,6 +72,7 @@ function selectStage(){
  });
 }
 async function readArchive(){
+ coopButton.disabled=true;
  loading=true;el('options').hidden=true;el('retry').hidden=true;el('go').disabled=true;el('selectStage').disabled=true;
  note('正在读取进度…');
  try{
@@ -81,7 +85,7 @@ async function readArchive(){
   }
   writable=true;note('进度会自动保存');
  }catch{note('存档读取失败，可重试或临时游玩');el('retry').hidden=false}
- finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;home()}
+ finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;coopButton.disabled=false;home()}
 }
 const feedbackOptions={heartbeat:'心跳声',footDirection:'脚步方向',panting:'喘气声',edgeNoise:'屏幕边缘干扰'};
 const preferences={effects:1,scream:1,music:1,sensitivity:1,realImage:false,scareSeconds:.9};
@@ -130,7 +134,7 @@ el('realImage').onchange=e=>{
 applyPreferences();
 el('retry').onclick=readArchive;
 el('selectStage').onclick=selectStage;
-el('home').onclick=()=>{if(state==='pause')checkpoint();home()};
+el('home').onclick=()=>{if(coopRoom){void leaveCoop();return}if(state==='pause')checkpoint();home()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')screen('pause')});
 enterStage(0);home();void readArchive().then(()=>{
  window.personalGame?.attach({
@@ -139,7 +143,7 @@ enterStage(0);home();void readArchive().then(()=>{
   // The movement loop reads the settings directly on its next frame.
   apply:()=>{},
   snapshot(){
-   if(['play','pause','assemble','caught'].includes(state))checkpoint();
+   if(['play','pause','assemble','caught'].includes(state))checkpoint(false);
    return archive;
   }
  });

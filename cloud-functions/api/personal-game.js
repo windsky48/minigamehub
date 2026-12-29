@@ -136,11 +136,11 @@ async function privateGame(env,game,values,progress){
   const base='/games/'+game+'/';
   const source=await fetch(new URL(base+'index.html',env.SITE_URL),{redirect:'error'});
   if(!source.ok) return json('游戏入口暂不可用',502);
-  // These five published games use Web Storage for standalone saves.
-  // Install the temporary store before loading any of the game's scripts.
+  // Route standalone storage writes to this game’s private checkpoint.
   const bootstrap='<base href="'+base+'"><script>const privateStore=new Map();'+
     'Object.defineProperty(window,"localStorage",{value:{getItem:k=>privateStore.get(k)??null,'+
-    'setItem:(k,v)=>privateStore.set(k,String(v)),removeItem:k=>privateStore.delete(k),clear:()=>privateStore.clear()}});'+
+    'setItem:(k,v)=>{v=String(v);if(privateStore.get(k)!==v){privateStore.set(k,v);window.personalGame?.storageChanged(k)}},'+
+    'removeItem:k=>{privateStore.delete(k);window.personalGame?.storageChanged(k)},clear:()=>privateStore.clear()}});'+
     'window.hubPersonal='+JSON.stringify(values)+';</script>'+
     (liveGames.has(game) ? '<script type="application/json" id="personal-data">'+
       JSON.stringify({game,schema:fields[game],progress}).replaceAll('<','\\u003c')+

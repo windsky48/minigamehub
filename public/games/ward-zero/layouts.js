@@ -128,3 +128,19 @@ function connectDeadEnds(plan) {
 }
 
 const loopPlans = branchingPlans.map(connectDeadEnds);
+
+function expandCoopPlan(plan){
+  const width=plan[0].length-1,height=plan.length-1;
+  const cells=Array.from({length:height*2+1},()=>Array(width*2+1).fill('#'));
+  for(let region=0;region<4;region++){
+    const ox=(region%2)*width,oy=Math.floor(region/2)*height;
+    for(let y=1;y<height;y++)for(let x=1;x<width;x++){
+      const tile=plan[y][x];
+      cells[oy+y][ox+x]=tile==='E'&&region!==3?'.':tile;
+    }
+  }
+  for(const y of [3,height-3,height+3,2*height-3])cells[y][width]='.';
+  for(const x of [3,width-3,width+3,2*width-3])cells[height][x]='.';
+  return cells.map(row=>row.join(''));
+}
+const coopPlans=loopPlans.map(expandCoopPlan);

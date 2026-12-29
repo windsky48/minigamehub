@@ -1,13 +1,14 @@
 "use client";
 import AccountTools from "@/components/AccountTools";
 import Friends from '@/components/Friends';
+import SaveList from '@/components/SaveList';
 import SitePoints from "@/components/SitePoints";
 import PlayerProgress from '@/components/PlayerProgress';
 import DailyChallenge from '@/components/DailyChallenge';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {getPublishedGames} from '@/lib/games';
-import {currentPlayer,deleteSave,highestLevel,library,readSave} from '@/lib/library';
+import {currentPlayer,highestLevel,library,readSave} from '@/lib/library';
 
 import {playedMinutes} from '@/lib/playTime';
 
@@ -17,9 +18,7 @@ export default function Profile(){
   const [rows,setRows]=useState<Entry[]>();
   const [error,setError]=useState(false);
   const [owner,setOwner]=useState<string|null>(null);
-  const [busy,setBusy]=useState(false);
   const [pointsVersion,setPointsVersion]=useState(0);
-  const [notice,setNotice]=useState('');
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
     let active=true;
@@ -33,28 +32,6 @@ export default function Profile(){
     })().catch(()=>{if(active)setError(true);});
     return ()=>{active=false;};
   },[attempt]);
-  async function manage(row:Entry, action:'export'|'delete'){
-    if(action==='delete' && !confirm('删除《'+row.title+'》的'+(owner?'账号云存档':'本机游客存档')+'？其中的进度和成绩将被清除。')) return;
-    setBusy(true);
-    setNotice('');
-    try{
-      if(action==='delete'){
-        await deleteSave(owner,row.slug);
-        setRows(prev=>prev?.map(item=>item.slug===row.slug?{...item,hasSave:false,level:0}:item));
-        setNotice('已删除《'+row.title+'》的存档。');
-      }else{
-        const data=await readSave(owner,row.slug);
-        if(!data) throw Error('未找到存档');
-        const blob=new Blob([JSON.stringify({game:row.slug,version:1,data},null,2)],{type:'application/json'});
-        const link=document.createElement('a');
-        link.href=URL.createObjectURL(blob);
-        link.download=row.slug+'-save.json';
-        link.click();
-        setTimeout(()=>URL.revokeObjectURL(link.href),10000);
-      }
-    }catch {setNotice('存档操作失败，请重试。');}
-    finally {setBusy(false);}
-  }
   const total=rows?.reduce((sum,r)=>sum+r.minutes,0) || 0;
   const sections=[
     {title:'我的收藏',entries:rows?.filter(r=>r.favorite),empty:'在游戏页点「收藏」，下次就能从这里打开。'},
@@ -86,16 +63,8 @@ export default function Profile(){
         minutes={total}
         longestGameMinutes={rows.reduce((longest,row)=>Math.max(longest,row.minutes),0)}
       />
-      <section className="mt-8 rounded-2xl border border-ink/15 p-5">
-        <h2 className="mb-3 text-xl font-bold">普通存档管理</h2>
-        {!rows.some(r=>r.hasSave) && <p>当前没有游戏存档。</p>}
-        {rows.filter(r=>r.hasSave).map(r=><div key={r.slug} className="flex items-center gap-4 py-2">
-          <strong className="mr-auto">{r.title}</strong>
-          <button disabled={busy} onClick={()=>manage(r,'export')}>导出 JSON</button>
-          <button disabled={busy} onClick={()=>manage(r,'delete')}>删除</button>
-        </div>)}
-        <p role="status">{notice}</p>
-      </section>
+      <SaveList owner={owner} rows={rows} onDeleted={slug=>setRows(prev=>prev?.map(row=>
+        row.slug===slug?{...row,hasSave:false,level:0}:row))}/>
     </>}
   </main>;
 }

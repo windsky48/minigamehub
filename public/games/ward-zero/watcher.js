@@ -28,8 +28,8 @@ function spawnWatcher(saved){
   ?saved:cell===undefined?null:{x:cell%width+.5,y:Math.floor(cell/width)+.5};
  watcher=position?{...position,path:[],alert:0,think:0,target:null,visits:new Map()}:null;
 }
-function seesPlayer(){
- const dx=x-watcher.x,dy=y-watcher.y;
+function seesPlayer(px=x,py=y){
+ const dx=px-watcher.x,dy=py-watcher.y;
  const steps=Math.ceil(Math.hypot(dx,dy)*12);
  for(let i=1;i<steps;i++)if(solid(watcher.x+dx*i/steps,watcher.y+dy*i/steps))return false;
  return true;
@@ -56,8 +56,13 @@ function moveWatcher(dt,running){
  w.alert=Math.max(0,w.alert-dt);w.think-=dt;
  if(w.think<=0){
   w.think=.35;
-  if((distance<9&&seesPlayer())||(running&&distance<12)){
-   const target=Math.floor(y)*map[0].length+Math.floor(x);
+  const partner=coopRoom?.partner;
+  const partnerDistance=partner?Math.hypot(w.x-partner.x,w.y-partner.y):Infinity;
+  const detectsLocal=(distance<9&&seesPlayer())||(running&&distance<12);
+  const detectsPartner=partner&&((partnerDistance<9&&seesPlayer(partner.x,partner.y))||(partner.running&&partnerDistance<12));
+  if(detectsLocal||detectsPartner){
+   const targetPlayer=detectsPartner&&(!detectsLocal||partnerDistance<distance)?partner:{x,y};
+   const target=Math.floor(targetPlayer.y)*map[0].length+Math.floor(targetPlayer.x);
    if(w.target!==target){w.target=target;planWatcher()}
    w.alert=3.5;
   }else if(!w.alert&&w.target!==null){w.target=null;w.path=[]}
@@ -72,14 +77,15 @@ function moveWatcher(dt,running){
   const dx=id%width+.5-w.x,dy=Math.floor(id/width)+.5-w.y,len=Math.hypot(dx,dy);
   const step=Math.min(len,dt*(w.alert?2.65:1.35)*(window.hubPersonal?.pursuit ?? 100)/100);
   if(len){w.x+=step*dx/len;w.y+=step*dy/len}
-  if(door&&Math.floor(w.x)===door.col&&Math.floor(w.y)===door.row)door.closeBehind=true;
+  if(!coopRoom&&door&&Math.floor(w.x)===door.col&&Math.floor(w.y)===door.row)door.closeBehind=true;
   if(len===step)w.path.shift();
   }
  }
- if(Math.hypot(w.x-x,w.y-y)<.53&&seesPlayer()){
+ if(Math.hypot(w.x-x,w.y-y)<.53&&seesPlayer())catchPlayer();
+}
+function catchPlayer(){
   x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
-  stamina=100;exhausted=false;spawnWatcher();checkpoint();captureStarted=last;screen(preferences.scareSeconds>0?'capture':'caught');
- }
+  stamina=100;exhausted=false;if(!coopRoom)spawnWatcher();checkpoint();captureStarted=last;screen(preferences.scareSeconds>0?'capture':'caught');
 }
 const watcherArt=document.createElement('canvas');
 watcherArt.width=48;watcherArt.height=80;
@@ -97,14 +103,22 @@ watcherArt.width=48;watcherArt.height=80;
  g.fillStyle='#ffae71';g.fillRect(19,12,2,1);g.fillRect(26,12,2,1);
 }
 function drawWatcher(dx,dy,plane,t){
- if(!watcher)return;
- const rx=watcher.x-x,ry=watcher.y-y,depth=rx*dx+ry*dy;
+ const actors=[{position:watcher,color:'#ffae71'},{position:coopRoom?.partner,color:'#87e6d0'}]
+  .filter(actor=>actor.position)
+  .sort((a,b)=>Math.hypot(b.position.x-x,b.position.y-y)-Math.hypot(a.position.x-x,a.position.y-y));
+ for(const actor of actors)drawActor(actor.position,actor.color,dx,dy,plane,t);
+}
+function drawActor(position,color,dx,dy,plane,t){
+ const rx=position.x-x,ry=position.y-y,depth=rx*dx+ry*dy;
  if(depth<.12)return;
  const w=canvas.width,h=canvas.height,height=h*.68/depth,width=height*.6;
  const left=w*.5*(1+(ry*dx-rx*dy)/(depth*plane))-width/2;
  const top=h*.5+h*.36/depth-height+Math.sin(t*.009)*height*.012;
  for(let i=Math.max(0,Math.ceil(left));i<w&&i<left+width;i++){
   if(depth<wallDepth[i])ctx.drawImage(watcherArt,Math.floor((i-left)*48/width),0,1,80,i,top,1,height);
+ }
+ if(color==='#87e6d0'&&depth<wallDepth[Math.floor(left+width/2)]){
+  ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText('队友',left+width/2,top-6);
  }
 }
 

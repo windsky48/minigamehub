@@ -13,6 +13,6 @@
   }
   window.MiniGameHub={
     loadGame:()=>embedded?request('load'):Promise.resolve(JSON.parse(localStorage.getItem('hub-save') || 'null')),
-    saveGame:data=>embedded?request('save',data):Promise.resolve(localStorage.setItem('hub-save',JSON.stringify(data)))
+    saveGame:data=>window.personalGame?window.personalGame.checkpoint():embedded?request('save',data):Promise.resolve(localStorage.setItem('hub-save',JSON.stringify(data)))
   };
 })();

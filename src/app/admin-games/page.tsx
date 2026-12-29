@@ -1,21 +1,53 @@
-"use client";
-import {useState} from 'react';
-import {useAdminAccess} from '@/lib/useAdminAccess';
+'use client';
+
+import {useEffect,useState} from 'react';
 import PersonalGame from '@/components/PersonalGame';
+import SaveList from '@/components/SaveList';
 import {getPublishedGames} from '@/lib/games';
+import {readSave} from '@/lib/library';
+import {useAdminAccess} from '@/lib/useAdminAccess';
+
+function AdminTools({game}:{game:string}){
+  const [opened,setOpened]=useState(false);
+  return <details className="mb-2 text-sm" onToggle={event=>{
+    if(event.currentTarget.open)setOpened(true);
+  }}>
+    <summary className="cursor-pointer font-bold text-grape">管理员功能</summary>
+    {opened && <PersonalGame game={game}/>}
+  </details>;
+}
 
 export default function AdminGames(){
-  const games=getPublishedGames();
   const access=useAdminAccess();
-  const [game,setGame]=useState(games[0]?.slug ?? '');
-  return <main className="mx-auto max-w-3xl px-5 py-12">
+  const [owner,setOwner]=useState<string>();
+  const [rows,setRows]=useState<{slug:string;title:string;hasSave:boolean}[]>();
+  const [error,setError]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+
+  useEffect(()=>{
+    if(access!=='allowed')return;
+    const controller=new AbortController();
+    async function load(){
+      const response=await fetch('/api/auth/me',{cache:'no-store',signal:controller.signal});
+      if(!response.ok)throw Error();
+      const player=await response.json();
+      if(!player?.admin || !player.id)throw Error();
+      const entries=await Promise.all(getPublishedGames().map(async ({slug,title})=>({
+        slug,title,hasSave:(await readSave(player.id,slug))!==null
+      })));
+      if(!controller.signal.aborted){setOwner(player.id);setRows(entries);setError(false);}
+    }
+    void load().catch(()=>{if(!controller.signal.aborted)setError(true);});
+    return ()=>controller.abort();
+  },[access,attempt]);
+
+  return <main className="mx-auto max-w-4xl px-5 py-12">
     <h1 className="text-4xl font-black">管理员游戏中心</h1>
-    {access==='allowed'?<>
-      <p className="my-4">普通游戏页使用普通云存档。在这里打开专属对局，可将进度保存到独立的永久云存档。</p>
-      <label>选择游戏 <select className="border p-2" value={game} onChange={e=>setGame(e.target.value)}>
-        {games.map(g=><option key={g.slug} value={g.slug}>{g.title}</option>)}
-      </select></label>
-      <PersonalGame key={game} game={game}/>
-    </>:<p className="mt-4">{access==='loading'?'正在检查账号…':access==='error'?'账号读取失败，请刷新重试。':'仅管理员账号可访问。'}</p>}
+    {access==='denied'?<p className="mt-4">仅管理员账号可访问。</p>:
+      access==='error'?<p className="mt-4">账号读取失败，请刷新重试。</p>:
+      access==='allowed' && error?<button className="mt-4" onClick={()=>{setError(false);setAttempt(n=>n+1);}}>记录读取失败，点击重试</button>:
+      access==='allowed' && rows && owner?<SaveList owner={owner} rows={rows}
+        onDeleted={slug=>setRows(prev=>prev?.map(row=>row.slug===slug?{...row,hasSave:false}:row))}
+        adminTools={slug=><AdminTools game={slug}/>}/>:<p role="status" className="mt-4">正在读取记录…</p>}
   </main>;
 }
