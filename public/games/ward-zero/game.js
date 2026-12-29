@@ -155,7 +155,7 @@ const tutorialSigns=[
  ['靠近房门','按 E 或点「开门」'],
  ['记住墙上的符号','绕回来就能认路'],
  ['心跳喘息越急，它越近','短弧指向脚步声','奔跑会暴露位置'],
- ['按 1 或点第 1 格取地图','累计点亮 10 秒','再按一次收起']
+ ['拾取电子地图后按 1','也可点第 1 格','累计点亮 10 秒']
 ];
 // Wall coordinates and the direction from the corridor into each wall.
 const tutorialWalls={
@@ -368,21 +368,27 @@ const keyIcons=[0,1].map(index=>{
  }else{g.translate(32,32);g.rotate(-0.35);g.fillRect(-14,-5,28,9);g.fillRect(6,1,7,10);g.fillStyle='#fff0bf';g.fillRect(-12,-5,19,2)}
  return icon;
 });
+const mapIcon=document.createElement('canvas');
+mapIcon.width=mapIcon.height=64;
+{
+ const g=mapIcon.getContext('2d');
+ g.fillStyle='#435e52';g.fillRect(7,11,50,40);
+ g.fillStyle='#a6eacb';g.fillRect(11,15,42,28);
+ g.strokeStyle='#305c45';g.lineWidth=3;
+ g.beginPath();g.moveTo(17,37);g.lineTo(17,23);g.lineTo(33,23);g.lineTo(33,34);g.lineTo(46,34);g.stroke();
+}
 let wallDepth=new Float32Array(0);
-function drawPieces(dx,dy,plane,t){
+function drawPickup(p,icon,dx,dy,plane,t){
  const w=canvas.width,h=canvas.height;
- for(const p of pieces){
-  if(p.taken)continue;
+  if(p.taken)return;
   const rx=p.col+.5-x,ry=p.row+.5-y,depth=rx*dx+ry*dy;
-  if(depth<.12)continue;
+  if(depth<.12)return;
   const center=w*.5*(1+(ry*dx-rx*dy)/(depth*plane));
   const size=Math.max(3,h*.32/depth),left=center-size/2;
   const top=h*.5+(h*.09+Math.sin(t*.003)*h*.01)/depth;
-  const icon=keyIcons[pieces.length===1?0:1];
   for(let i=Math.max(0,Math.ceil(left));i<w&&i<left+size;i++){
    if(depth<wallDepth[i])ctx.drawImage(icon,Math.floor((i-left)*64/size),0,1,64,i,top,1,size);
   }
- }
 }
 const runSpeed=4.1;
 let stamina=100, exhausted=false, touchRun=false;
@@ -402,11 +408,36 @@ function updateStamina(distance, sprinting, dt){
 const currentLayoutVersion=3;
 let layoutVersion=currentLayoutVersion;
 const mapCapacity=10;
-let mapCharge=mapCapacity,mapHeld=false;
+let mapCharge=null,mapHeld=false,mapDrops=[];
+const restoredCharge=value=>Number.isFinite(value)?Math.max(0,Math.min(mapCapacity,value)):null;
+function spawnMapDrops(){
+ const roomCells=[],corridorCells=[];
+ const centers=new Set(rooms.map(({cx,cy})=>cy*map[0].length+cx));
+ const keys=new Set(pieces.map(({col,row})=>row*map[0].length+col));
+ for(const id of routesFrom(3,3,true).cells){
+  const col=id%map[0].length,row=Math.floor(id/map[0].length);
+  if(map[row][col]!=='.'||keys.has(id)||Math.abs(col-3)+Math.abs(row-3)<5)continue;
+  (centers.has(id)?roomCells:corridorCells).push({col,row});
+ }
+ return [roomCells,corridorCells].flatMap(cells=>cells.length?[cells[Math.floor(Math.random()*cells.length)]]:[]);
+}
+function restoreMapDrops(saved){
+ mapDrops=Array.isArray(saved)?saved.filter(drop=>
+  Number.isInteger(drop?.col)&&Number.isInteger(drop?.row)&&map[drop.row]?.[drop.col]==='.'
+ ):spawnMapDrops();
+}
+function updateMapPickup(){
+ const col=Math.floor(x),row=Math.floor(y);
+ const index=mapDrops.findIndex(drop=>drop.col===col&&drop.row===row);
+ if(index<0)return;
+ mapDrops.splice(index,1);
+ mapCharge=mapCapacity;
+ updateInventory();checkpoint();
+}
 let threat=0,heartPressure=0,stepPulse=0,watcherStride=0;
 function enterStage(index,version=currentLayoutVersion,coop=false){
  layoutVersion=version;
- mapCharge=mapCapacity;mapHeld=false;
+ mapCharge=null;mapHeld=false;
  threat=heartPressure=stepPulse=watcherStride=0;
  stamina=100;exhausted=false;touchRun=false;updateStamina(0,false,0);
  opened=[];stage=index;
@@ -414,7 +445,7 @@ function enterStage(index,version=currentLayoutVersion,coop=false){
  const plan=!coop&&version===3?loopPlans[index]:originalPlan;
  const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
- indexDoors();spawnWatcher();resetPuzzle();
+ indexDoors();spawnWatcher();resetPuzzle();mapDrops=spawnMapDrops();
  buildTextures();indexWallMarks(plan);if(!coop)indexTutorialSigns();
  el('location').textContent=(stage+1)+'/'+levels.length+' · '+levels[stage].name;
 }
@@ -451,7 +482,9 @@ function render(t){
   ctx.drawImage(texture,panel?27+Math.floor(hit*74):Math.floor((hit-Math.floor(hit))*texture.width),panel?16:0,1,panel?105:texture.height,i,top,1,height);
   ctx.fillStyle='rgba(3,8,7,'+Math.min(.94,(exit?.04:.12)+dist*.063+side*.09)+')';ctx.fillRect(i,top,1,height+1);
  }
- drawPieces(dx,dy,plane,t);drawWatcher(dx,dy,plane,t);
+ for(const piece of pieces)drawPickup(piece,keyIcons[pieces.length===1?0:1],dx,dy,plane,t);
+ for(const drop of mapDrops)drawPickup(drop,mapIcon,dx,dy,plane,t);
+ drawWatcher(dx,dy,plane,t);
  const beam=ctx.createRadialGradient(w*.51,h*.52,0,w*.51,h*.52,Math.max(w*.59,h*.65));
  beam.addColorStop(0,'rgba(198,176,125,.07)');beam.addColorStop(.46,'rgba(2,5,4,.12)');beam.addColorStop(1,'rgba(1,3,2,.89)');
  ctx.fillStyle=beam;ctx.fillRect(0,0,w,h);
@@ -567,6 +600,8 @@ function updateInventory(){
  inventory.hidden=state!=='play';
  slots[0].setAttribute('aria-pressed',String(mapHeld));
  slots[0].disabled=mapCharge<=0;
+ slots[0].textContent=mapCharge===null?'1':mapCharge===0?'1 · 地图无电':'1 · 地图';
+ slots[0].setAttribute('aria-label',mapCharge===null?'空道具栏 1':slots[0].textContent);
 }
 function createRadar(admin){
  const panel=document.createElement(admin?'details':'div');
@@ -658,7 +693,7 @@ function frame(t){
    if(!mapCharge){mapHeld=false;updateInventory();checkpoint()}
   }
   el('clock').textContent=[Math.floor(elapsed/60),Math.floor(elapsed)%60].map(n=>String(n).padStart(2,'0')).join(':');
-  updatePuzzle();
+  updateMapPickup();updatePuzzle();
   if(state==='play'){
    const running=sprinting&&distance>0;
    coopRunning=running;

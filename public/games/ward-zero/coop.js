@@ -59,7 +59,7 @@ function updateCoopUI(){
 function syncPayload(){
  if(coopStage<0||coopRoom?.state?.complete)return {};
  return {stage:coopStage,player:{x,y,angle:Math.atan2(Math.sin(angle),Math.cos(angle)),stamina,
-  elapsed,exhausted,charge:mapCharge,running:coopRunning&&state==='play'},
+  elapsed,exhausted,charge:mapCharge,mapDrops:mapDrops.map(({col,row})=>[col,row]),running:coopRunning&&state==='play'},
   taken:pieces.flatMap((piece,index)=>piece.taken?[index]:[]),assembled:hasKey,doors:opened,watcher:watcher&&{x:watcher.x,y:watcher.y}};
 }
 let chatVersion='';
@@ -88,9 +88,13 @@ function applyRoom(reply){
    const saved=reply.player;
    if(saved?.stage===shared.stage){
     ({x,y,angle,stamina,elapsed,exhausted}=saved);
-    mapCharge=saved.charge;
    }
    pieces=shared.pieces.map(([col,row])=>({col,row,taken:false}));
+   if(saved?.stage===shared.stage||saved?.stage===shared.stage-1){
+    if(Array.isArray(saved.mapDrops))mapCharge=restoredCharge(saved.charge);
+   }
+   restoreMapDrops(saved?.stage===shared.stage&&Array.isArray(saved.mapDrops)
+    ?saved.mapDrops.map(([col,row])=>({col,row})):undefined);
    spawnWatcher(shared.watcher);
   }
   if(!reply.host){

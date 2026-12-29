@@ -52,7 +52,9 @@ async function play(db, account, input){
   const player=input.player,position=point(player);
   const [exitX,exitY]=exits[state.stage];
   member.progress={stage:state.stage,...position,angle:clamp(player.angle,-Math.PI,Math.PI),stamina:clamp(player.stamina,0,100),
-   charge:clamp(player.charge,0,10),exhausted:player.exhausted===true,elapsed:clamp(player.elapsed,0,1e7),
+   charge:Number.isFinite(player.charge)?clamp(player.charge,0,10):null,
+   mapDrops:Array.isArray(player.mapDrops)?player.mapDrops.filter(cell).slice(0,2):null,
+   exhausted:player.exhausted===true,elapsed:clamp(player.elapsed,0,1e7),
    exit:Math.floor(position.x)===exitX&&Math.floor(position.y)===exitY,running:player.running===true};
   const taken=Array.isArray(input.taken)?input.taken:[];
   const doors=Array.isArray(input.doors)?input.doors.filter(cell):[];

@@ -27,7 +27,7 @@ function persist(){
 function checkpoint(save=true){
  if(coopRoom){nextCheckpoint=elapsed+10;return}
  archive.current=stage;
- archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge};
+ archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge,mapDrops:mapDrops.slice()};
  nextCheckpoint=elapsed+10;
  if(save)persist();
 }
@@ -36,6 +36,7 @@ function finishStage(){
  delete archive.slots[stage];
  archive.current=Math.min(stage+1,levels.length-1);
  archive.carryTime=stage<levels.length-1?elapsed:0;
+ archive.carryItem=stage<levels.length-1?{stage:stage+1,charge:mapCharge}:null;
  persist();
 }
 function launch(index){
@@ -43,10 +44,15 @@ function launch(index){
  enterStage(index,slot?(slot.layoutVersion||1):currentLayoutVersion);
  elapsed=index===archive.current?(archive.carryTime||0):0;
  if(slot){
-  if(Number.isFinite(slot.mapCharge))mapCharge=Math.max(0,Math.min(mapCapacity,slot.mapCharge));
+  if(Array.isArray(slot.mapDrops))mapCharge=restoredCharge(slot.mapCharge);
   for(const [col,row] of slot.opened){if(map[row]?.[col]==='D')unlockDoor(col,row,true)}
   x=slot.x;y=slot.y;angle=slot.angle;elapsed=slot.elapsed;stamina=slot.stamina;
   exhausted=slot.exhausted;pieces=slot.pieces.map(p=>({...p}));joined=slot.joined;hasKey=slot.hasKey;spawnWatcher(slot.watcher);
+  restoreMapDrops(slot.mapDrops);
+ }
+ if(archive.carryItem?.stage===index){
+  if(archive.carryItem.charge!==null)mapCharge=restoredCharge(archive.carryItem.charge);
+  delete archive.carryItem;
  }
  checkpoint();screen('play');
 }
