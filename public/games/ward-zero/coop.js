@@ -1,13 +1,14 @@
 'use strict';
 let coopRoom=null,coopStage=-1,coopRunning=false,coopBusy=false,coopWatcherTarget=null;
 let coopLeaving=false;
+let coopPending=null;
 const coopPanel=document.createElement('section');
 coopPanel.id='coop-panel';
 coopPanel.hidden=true;
 coopPanel.innerHTML=`
  <div class="coop-controls">
   <button id="coop-create" type="button">创建房间</button>
-  <form id="coop-join"><input id="coop-code" maxlength="8" aria-label="房间码" placeholder="8 位房间码" autocomplete="off"><button>加入或继续</button></form>
+  <div id="coop-join" class="coop-input-row"><input id="coop-code" maxlength="8" aria-label="房间码" placeholder="8 位房间码" autocomplete="off"><button id="coop-join-button" type="button">加入或继续</button></div>
   <button id="coop-ready" type="button" hidden>准备</button>
   <button id="coop-start" type="button" hidden>开始探索</button>
   <button id="coop-leave" type="button">返回</button>
@@ -21,7 +22,7 @@ coopPanel.innerHTML=`
  <details id="coop-chat" hidden>
   <summary>房间聊天 <span id="coop-unread"></span></summary>
   <ol id="coop-messages" role="log" aria-label="聊天记录"></ol>
-  <form id="coop-send"><input id="coop-text" maxlength="160" aria-label="聊天消息" placeholder="输入消息" autocomplete="off"><button>发送</button></form>
+  <div class="coop-input-row"><input id="coop-text" maxlength="160" aria-label="聊天消息" placeholder="输入消息" autocomplete="off"><button id="coop-send-button" type="button">发送</button></div>
   <p id="coop-chat-status" role="status"></p>
  </details>`;
 document.body.append(coopPanel);
@@ -167,7 +168,10 @@ function applyRoom(reply){
  updateCoopUI();
 }
 async function coopAction(action,data={}){
- if(coopBusy)return false;
+ if(coopBusy){
+  if(action==='sync'||coopPending)return false;
+  return new Promise(resolve=>{coopPending=()=>resolve(coopAction(action,data))});
+ }
  coopBusy=true;
  try{
   const reply=await roomRequest({action,code:coopRoom?.code,...data});
@@ -179,14 +183,17 @@ async function coopAction(action,data={}){
   return false;
  }finally{
   coopBusy=false;
+  const pending=coopPending;
+  coopPending=null;
+  pending?.();
  }
 }
 coopButton.onclick=()=>{el('coop-status').textContent='登录游戏站账号后可创建或加入房间';screen('coop')};
 el('coop-create').onclick=()=>void coopAction('create');
-el('coop-join').onsubmit=event=>{
- event.preventDefault();
+function joinCoop(){
  void coopAction('join',{code:el('coop-code').value.trim().toUpperCase()});
-};
+}
+el('coop-join-button').onclick=joinCoop;
 el('coop-start').onclick=()=>{
  if(coopBusy||!coopRoom?.canStart)return;
  const index=(coopRoom.state?.stage??-1)+1;
@@ -221,13 +228,20 @@ async function leaveCoop(){
 el('coop-leave').onclick=()=>void leaveCoop();
 el('coop-chat').ontoggle=()=>{if(el('coop-chat').open)el('coop-unread').textContent=''};
 el('coop-text').onfocus=()=>{keys.clear();fingers.clear();touchRun=false};
-el('coop-send').onsubmit=async event=>{
- event.preventDefault();
+async function sendCoopMessage(){
  const input=el('coop-text'),text=input.value.trim();
  if(!text)return;
  if(await coopAction('chat',{text})){
   if(input.value.trim()===text)input.value='';
   el('coop-chat-status').textContent='';
  }
-};
+}
+el('coop-send-button').onclick=sendCoopMessage;
+for(const [input,submit] of [['coop-code',joinCoop],['coop-text',sendCoopMessage]]){
+ el(input).onkeydown=event=>{
+  if(event.key!=='Enter'||event.isComposing||event.keyCode===229||event.repeat)return;
+  event.preventDefault();
+  void submit();
+ };
+}
 setInterval(()=>{if(coopRoom&&!coopLeaving)void coopAction('sync',syncPayload())},750);
