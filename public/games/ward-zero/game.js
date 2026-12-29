@@ -96,10 +96,13 @@ let x=1.5,y=1.5,angle=0,elapsed=0,state='intro',last=0;
 const keys=new Set(), fingers=new Map();
 const touch= navigator.maxTouchPoints>0 || matchMedia('(pointer:coarse)').matches;
 const textures=[];
+const wallMarks=new Map();
+const wallFaceKey=(col,row,dx,dy)=>((row*map[0].length+col)*4)+(dx===1?0:dx===-1?1:dy===1?2:3);
 let seed=1627;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 function buildTextures(){
  textures.length=0;
+ wallMarks.clear();
  const theme=levels[stage];
 for(let variant=0;variant<5;variant++){
  const tile=document.createElement('canvas'); tile.width=tile.height=128;
@@ -123,6 +126,58 @@ for(let variant=0;variant<5;variant++){
  }else if(variant===2){g.fillStyle='#663f32';g.font='bold 22px monospace';g.fillText(theme.code,22,55)}
  textures.push(tile);
 }
+}
+function indexWallMarks(plan){
+ let number=0;
+ for(let row=1;row<plan.length-1;row+=2)for(let col=1;col<plan[row].length-1;col+=2){
+  if(plan[row][col]!=='.')continue;
+  const links=directions.filter(([dx,dy])=>plan[row+dy][col+dx]!=='#');
+  if(links.length<2||(links.length===2&&links[0][0]===-links[1][0]&&links[0][1]===-links[1][1]))continue;
+  const cx=col*3,cy=row*3;
+  const face=directions.find(([dx,dy])=>plan[row+dy][col+dx]==='#');
+  if(!face)continue;
+  const [dx,dy]=face;
+  const distance=map[cy+dy][cx+dx]==='#'?1:2;
+  const mx=cx+dx*distance,my=cy+dy*distance;
+  if(map[my][mx]!=='#')continue;
+  const tile=document.createElement('canvas');tile.width=tile.height=128;
+  const g=tile.getContext('2d');
+  g.drawImage(textures[[0,2,3][(mx*11+my*7+Number(dy!==0))%3]],0,0);
+  const symbols=['△','○','◇','×'];
+  number++;
+  g.font='bold 24px monospace';g.textAlign='center';g.fillStyle=number%2?'#f3c88b':'#d5ece0';
+  g.fillText(symbols[number%symbols.length]+' '+number,64,62);
+  wallMarks.set(wallFaceKey(mx,my,dx,dy),tile);
+ }
+}
+const tutorialSigns=[
+ ['搜查房间','找到黄铜钥匙','绿灯下是出口'],
+ ['靠近房门','按 E 或点「开门」'],
+ ['记住墙上的符号','绕回来就能认路'],
+ ['心跳喘息越急，它越近','短弧指向脚步声','奔跑会暴露位置'],
+ ['按 1 或点第 1 格取地图','累计点亮 10 秒','再按一次收起']
+];
+// Wall coordinates and the direction from the corridor into each wall.
+const tutorialWalls={
+ 1:[[4,2,0,-1],[6,2,0,-1],[10,8,1,0],[4,11,1,0],[4,16,0,1]],
+ 2:[[4,4,1,0],[4,18,1,0],[10,20,1,0],[8,17,-1,0],[11,14,0,-1]],
+ 3:[[4,2,0,-1],[6,2,0,-1],[4,8,1,0],[12,8,0,-1],[14,10,0,1]]
+};
+function indexTutorialSigns(){
+ const walls=tutorialWalls[layoutVersion];
+ if(stage!==0||!walls)return;
+ walls.forEach(([col,row,dx,dy],index)=>{
+  const tile=document.createElement('canvas');tile.width=tile.height=256;
+  const g=tile.getContext('2d');
+  g.drawImage(textures[[0,2,3][(col*11+row*7+Number(dy!==0))%3]],0,0,256,256);
+  g.fillStyle='#1e2017';g.fillRect(8,66,240,118);
+  g.strokeStyle='#c2a373';g.lineWidth=3;g.strokeRect(8,66,240,118);
+  g.fillStyle='#ffe6ac';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold 23px system-ui,sans-serif';
+  const lines=tutorialSigns[index];
+  lines.forEach((line,i)=>g.fillText(line,128,125+(i-(lines.length-1)/2)*30,220));
+  wallMarks.set(wallFaceKey(col,row,dx,dy),tile);
+ });
 }
 // Space corridor junctions six tiles apart so each room has solid walls and a threshold.
 function buildFloor(plan, roomPlan = plan) {
@@ -338,8 +393,13 @@ function updateStamina(distance, sprinting, dt){
 }
 const currentLayoutVersion=3;
 let layoutVersion=currentLayoutVersion;
+const mapCapacity=10;
+let mapCharge=mapCapacity,mapHeld=false;
+let threat=0,heartPressure=0,stepPulse=0,watcherStride=0;
 function enterStage(index,version=currentLayoutVersion){
  layoutVersion=version;
+ mapCharge=mapCapacity;mapHeld=false;
+ threat=heartPressure=stepPulse=watcherStride=0;
  stamina=100;exhausted=false;touchRun=false;updateStamina(0,false,0);
  opened=[];stage=index;
  const originalPlan=version===1?levels[index].map:branchingPlans[index];
@@ -347,7 +407,7 @@ function enterStage(index,version=currentLayoutVersion){
  const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
  indexDoors();spawnWatcher();resetPuzzle();
- buildTextures();
+ buildTextures();indexWallMarks(plan);indexTutorialSigns();
  el('location').textContent=(stage+1)+'/'+levels.length+' · '+levels[stage].name;
 }
 function render(t){
@@ -378,7 +438,9 @@ function render(t){
   const hit=panel?panel.u:(side?x+dist*rx:y+dist*ry);
   const height=h/(1.38*Math.max(.01,dist)),top=horizon-height*.5;
   const exit=!panel&&previous==='E';
-  ctx.drawImage(textures[exit?4:panel?1:[0,2,3][(mx*11+my*7+side)%3]],panel?27+Math.floor(hit*74):Math.floor((hit-Math.floor(hit))*128),panel?16:0,1,panel?105:128,i,top,1,height);
+  const mark=panel||exit?null:wallMarks.get(wallFaceKey(mx,my,side?0:sx,side?sy:0));
+  const texture=mark||textures[exit?4:panel?1:[0,2,3][(mx*11+my*7+side)%3]];
+  ctx.drawImage(texture,panel?27+Math.floor(hit*74):Math.floor((hit-Math.floor(hit))*texture.width),panel?16:0,1,panel?105:texture.height,i,top,1,height);
   ctx.fillStyle='rgba(3,8,7,'+Math.min(.94,(exit?.04:.12)+dist*.063+side*.09)+')';ctx.fillRect(i,top,1,height+1);
  }
  drawPieces(dx,dy,plane,t);drawWatcher(dx,dy,plane,t);
@@ -386,11 +448,35 @@ function render(t){
  beam.addColorStop(0,'rgba(198,176,125,.07)');beam.addColorStop(.46,'rgba(2,5,4,.12)');beam.addColorStop(1,'rgba(1,3,2,.89)');
  ctx.fillStyle=beam;ctx.fillRect(0,0,w,h);
  ctx.fillStyle='rgba(0,0,0,.09)';for(let j=Math.floor(t/150)%3;j<h;j+=3)ctx.fillRect(0,j,w,1);
+ if(state==='play')drawThreat(w,h,t);
+}
+function drawThreat(w,h,t){
+ if(preferences.edgeNoise&&threat>.02){
+  const grain=Math.floor(t/100);
+  const count=Math.ceil(threat*90);
+  for(let i=0;i<count;i++){
+   const along=((i*83+grain*37)%997)/997;
+   const inset=((i*31+grain*13)%101)/101*.08*threat;
+   const side=i%4;
+   ctx.fillStyle=i%3?'rgba(216,229,209,.25)':'rgba(148,49,38,.48)';
+   ctx.fillRect(side===0?w*inset:side===1?w*(1-inset)-2:w*along,
+    side===2?h*inset:side===3?h*(1-inset)-2:h*along,2+i%9,1+i%3);
+  }
+ }
+ if(preferences.footDirection&&watcher&&stepPulse>0){
+  const direction=Math.atan2(watcher.y-y,watcher.x-x)-angle-Math.PI/2;
+  ctx.beginPath();
+  ctx.ellipse(w/2,h/2,w*.42,h*.39,0,direction-.095,direction+.095);
+  ctx.lineWidth=Math.max(2,Math.min(w,h)*.009);
+  ctx.strokeStyle=`rgba(255,214,151,${stepPulse/.42})`;ctx.stroke();
+ }
 }
 function screen(next){
  if(next==='pause')checkpoint();
  state=next;touchRun=false;keys.clear();fingers.clear();look=null;
  const play=state==='play';document.body.classList.toggle('menu',!play);
+ if(!play&&next!=='pause')mapHeld=false;
+ updateInventory();
  if(play)mazeAudio.start();else mazeAudio.stop();
  if(next==='capture')mazeAudio.scream();
  document.body.classList.toggle('capturing',next==='capture');
@@ -430,7 +516,13 @@ el('go').onclick=()=>{
 };
 el('pause').onclick=()=>screen('pause');
 el('openRoom').onclick=openRoom;
-onkeydown=e=>{const k=e.key.toLowerCase();if(k==='e'&&!e.repeat)openRoom();if(state==='play'&&['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift','escape'].includes(k)){e.preventDefault();if(k==='escape')screen('pause');else keys.add(k)}};
+onkeydown=e=>{
+ const k=e.key.toLowerCase();
+ if(state!=='play')return;
+ if(/^[1-4]$/.test(k)){e.preventDefault();if(!e.repeat)selectItem(Number(k));return}
+ if(k==='e'&&!e.repeat)openRoom();
+ if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','shift','escape'].includes(k)){e.preventDefault();if(k==='escape')screen('pause');else keys.add(k)}
+};
 onkeyup=e=>keys.delete(e.key.toLowerCase());
 onblur=()=>{if(state==='play')screen('pause')};
 el('run').onclick=()=>{if(state==='play'&&!exhausted)touchRun=!touchRun};
@@ -441,21 +533,56 @@ for(const b of el('pad').querySelectorAll('[data-key]')){
 canvas.onpointerdown=e=>{if(state==='play'&&!look){look={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId)}};
 canvas.onpointermove=e=>{if(look?.id===e.pointerId){angle+=(e.clientX-look.x)*.006*preferences.sensitivity;look.x=e.clientX}};
 canvas.onlostpointercapture=()=>look=null;
-// The private session bootstrap is served only to the signed-in administrator.
-function createRadar(){
- const panel=document.createElement('details');
- panel.id='ward-radar';
- panel.open=true;
+const inventory=document.createElement('div');
+inventory.id='inventory';inventory.hidden=true;inventory.setAttribute('role','group');inventory.setAttribute('aria-label','道具栏');
+const slots=Array.from({length:4},(_,index)=>{
+ const button=document.createElement('button');
+ const slot=index+1;
+ button.type='button';button.textContent=index?String(slot):'1 · 地图';
+ button.setAttribute('aria-label',index?'空道具栏 '+slot:'电子地图，快捷键 1');
+ button.disabled=index!==0;
+ button.onclick=()=>selectItem(slot);
+ inventory.append(button);
+ return button;
+});
+document.body.append(inventory);
+function selectItem(slot){
+ if(state!=='play')return;
+ const wasHeld=mapHeld;
+ mapHeld=slot===1&&mapCharge>0&&!mapHeld;
+ if(wasHeld&&!mapHeld)checkpoint();
+ updateInventory();
+}
+function updateInventory(){
+ inventory.hidden=state!=='play';
+ slots[0].setAttribute('aria-pressed',String(mapHeld));
+ slots[0].disabled=mapCharge<=0;
+}
+function createRadar(admin){
+ const panel=document.createElement(admin?'details':'div');
+ panel.id=admin?'ward-radar':'electronic-map';
+ if(admin)panel.open=true;
  panel.hidden=true;
- panel.style.cssText='position:fixed;top:calc(5vh + 46px);right:5vw;width:min(32vw,36vh,210px);z-index:3;background:#101810ed;color:#ebefda;border:1px solid #626e5e;border-radius:6px;padding:4px;font:12px system-ui';
+ if(admin)panel.style.cssText='position:fixed;top:calc(5vh + 46px);right:5vw;width:min(32vw,36vh,210px);z-index:3;background:#101810ed;color:#ebefda;border:1px solid #626e5e;border-radius:6px;padding:4px;font:12px system-ui';
  panel.innerHTML='<summary style="cursor:pointer">小地图</summary><svg role="img" aria-label="迷宫地图，青色箭头是自己，红色圆环是守望者" style="display:block;width:100%;height:auto;background:#19211e" xmlns="http://www.w3.org/2000/svg"><path fill="#92a197"/><path fill="#3267ec" stroke="#d7edff" stroke-width=".3"/><path fill="#66ff94" stroke="#173a20" stroke-width=".3"/><path fill="#ffd059" stroke="#62490c" stroke-width=".35"/><circle r="1.2" stroke="#ff766e" stroke-width=".65" fill="#3b1719"/><path d="M1.65 0 -1.05 -1.05 -.65 0 -1.05 1.05Z" fill="#64ffeb" stroke="#10322e" stroke-width=".25"/></svg><span style="color:#64ffeb">➤ 自己</span>　<span style="color:#ff766e">○ 守望者</span><br>蓝方块 入口 · 绿三角 出口 · 金菱形 钥匙';
  document.body.append(panel);
  const svg=panel.querySelector('svg');
  const [floor,entrance,exit,loot,enemy,player]=svg.children;
+ let battery;
+ if(!admin){
+  loot.remove();enemy.remove();
+  for(const span of panel.querySelectorAll('span,br'))span.remove();
+  panel.lastChild.remove();
+  panel.querySelector('summary').remove();
+  svg.setAttribute('aria-label','迷宫地图，青色箭头是自己');
+  battery=document.createElement('meter');battery.min=0;battery.max=mapCapacity;
+  battery.setAttribute('aria-label','电子地图剩余电量');
+  panel.prepend(battery);
+ }
  let terrain;
  return ()=>{
-  panel.hidden=state!=='play';
-  if(panel.hidden || !panel.open)return;
+  panel.hidden=state!=='play'||(!admin&&(!mapHeld||mapCharge<=0));
+  if(panel.hidden || (admin&&!panel.open))return;
   if(terrain!==map){
    terrain=map;
    svg.setAttribute('viewBox',`0 0 ${map[0].length} ${map.length}`);
@@ -469,17 +596,33 @@ function createRadar(){
    const col=map[row].indexOf('E');
    exit.setAttribute('d',`M${col+.5} ${row-1.2}l1.8 3h-3.6z`);
   }
-  const markers=pieces.filter(p=>!p.taken).map(p=>`M${p.col+.5} ${p.row-1}l1.5 1.5-1.5 1.5-1.5-1.5z`).join('');
-  if(loot.getAttribute('d')!==markers)loot.setAttribute('d',markers);
-  enemy.style.display=watcher?'':'none';
-  if(watcher){
-   enemy.setAttribute('cx',watcher.x);
-   enemy.setAttribute('cy',watcher.y);
+  if(admin){
+   const markers=pieces.filter(p=>!p.taken).map(p=>`M${p.col+.5} ${p.row-1}l1.5 1.5-1.5 1.5-1.5-1.5z`).join('');
+   if(loot.getAttribute('d')!==markers)loot.setAttribute('d',markers);
+   enemy.style.display=watcher?'':'none';
+   if(watcher){
+    enemy.setAttribute('cx',watcher.x);
+    enemy.setAttribute('cy',watcher.y);
+   }
+  }else{
+   battery.value=mapCharge;
   }
   player.setAttribute('transform',`translate(${x} ${y}) rotate(${angle*180/Math.PI})`);
  };
 }
-const updateRadar=window.personalGame ? createRadar() : null;
+const updateRadar=window.personalGame ? createRadar(true) : null;
+const updateElectronicMap=createRadar(false);
+function updateThreat(dt,running,watcherDistance){
+ const proximity=watcher?Math.max(0,1-Math.hypot(watcher.x-x,watcher.y-y)/13):0;
+ const blend=1-Math.exp(-dt*4);
+ threat+=(proximity-threat)*blend;
+ heartPressure+=(Math.min(1,proximity+(running ? .46 : 0))-heartPressure)*blend;
+ stepPulse=proximity>0?Math.max(0,stepPulse-dt):0;
+ if(proximity>0){
+  watcherStride+=watcherDistance;
+  if(watcherStride>=.82){watcherStride%=.82;stepPulse=.42}
+ }else watcherStride=0;
+}
 function frame(t){
  const dt=Math.min(.05,(t-last)/1000);last=t;
  const width=Math.min(720,innerWidth),height=Math.max(1,Math.round(width*innerHeight/innerWidth));
@@ -500,13 +643,24 @@ function frame(t){
   }
   const distance=Math.hypot(x-fromX,y-fromY);
   updateStamina(distance,sprinting,dt);
-  mazeAudio.update(distance,exhausted);
+  if(mapHeld){
+   mapCharge=Math.max(0,mapCharge-dt);
+   if(!mapCharge){mapHeld=false;updateInventory();checkpoint()}
+  }
   el('clock').textContent=[Math.floor(elapsed/60),Math.floor(elapsed)%60].map(n=>String(n).padStart(2,'0')).join(':');
   updatePuzzle();
-  if(state==='play')moveWatcher(dt,sprinting&&distance>0);
+  if(state==='play'){
+   const running=sprinting&&distance>0;
+   const before=watcher&&[watcher.x,watcher.y];
+   moveWatcher(dt,running);
+   if(state==='play'){
+    updateThreat(dt,running,before&&watcher?Math.hypot(watcher.x-before[0],watcher.y-before[1]):0);
+    mazeAudio.update(distance,preferences.panting?Math.max(threat,exhausted?1:0):0,heartPressure,preferences.heartbeat);
+   }
+  }
   if(state==='play'&&elapsed>=nextCheckpoint)checkpoint();
  }
  if(state==='capture')drawCapture(t);else render(t);
- updateRadar?.();requestAnimationFrame(frame);
+ updateElectronicMap();updateRadar?.();requestAnimationFrame(frame);
 }
 

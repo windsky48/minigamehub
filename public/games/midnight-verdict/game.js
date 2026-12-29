@@ -1,4 +1,4 @@
-import {pose,wear,deliver,racksChanged,setVitals,loadChips,collapseDealer,seatDealer,impact} from './scene.js';
+import {pose,wear,deliver,racksChanged,loadChips,collapseDealer,seatDealer,impact} from './scene.js';
 const $=s=>document.querySelector(s);
 const names=['光谱仪','急救电池','电磁夹','过载模块','束缚环','极性转换器','收音机','绝缘护盾','混沌齿轮','逆时怀表'];
 const descriptions=['查看下一芯','恢复一点耐久','取出并公开下一芯','下次释放若为红芯则伤害翻倍','对方下次接手时跳过行动','反转下一芯的红蓝极性','查看一枚剩余芯的位置','抵消下次一点损伤','打乱剩余芯','把最近移除的芯送回末尾'];
@@ -8,7 +8,7 @@ const rand=n=>Math.floor(Math.random()*n);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function note(text){$('#msg').textContent=text}
 function controls(entries=[]){$('#buttons').replaceChildren(...entries.map(([name,fn])=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;return b}))}
-function refresh(){const counts=chips.map((c,i)=>c+' '+bag.filter(v=>v===i).length);$('#counts').textContent=round===0?'盲装 · 剩余 '+bag.length+' 芯':counts.join('　·　');$('#hp').textContent=playerName+' '+life[0]+'　｜　审判官 '+life[1];$('#stage').textContent=['Ⅰ 试探','Ⅱ 欺骗','Ⅲ 终审'][round];setVitals(playerName,life,max[round]);wear(1-life[1]/max[round])}
+function refresh(){const counts=chips.map((c,i)=>c+' '+bag.filter(v=>v===i).length);$('#counts').textContent=round===0?'盲装 · 剩余 '+bag.length+' 芯':counts.join('　·　');$('#hp').textContent=playerName+' '+life[0]+'/'+(window.hubPersonal?.durability ?? max[round])+'　｜　审判官 '+life[1]+'/'+max[round];$('#stage').textContent=['Ⅰ 试探','Ⅱ 欺骗','Ⅲ 终审'][round];wear(1-life[1]/max[round])}
 function tone(f){if(mute||!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.075,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.16)}
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms/(fast?2:1)))}
 function move(from,to,dest,item=-1,old=dest){

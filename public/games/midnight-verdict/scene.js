@@ -1,62 +1,332 @@
-import * as T from './three.module.min.js';
-const renderer=new T.WebGLRenderer({canvas:document.querySelector('#room'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.05,40);
-scene.background=new T.Color(0x172524);scene.fog=new T.FogExp2(0x172524,.085);
-const group=(parent=scene)=>{const o=new T.Group();parent.add(o);return o};
-const sphere=new T.SphereGeometry(1,32,20),tube=new T.CylinderGeometry(1,1,1,48),ring=new T.TorusGeometry(1,.09,12,48);
-const metal=0x83958d,brass=0xb59258,coat=0x293d39,bone=0xd4cbb3,colors=[0x269cf7,0xf04233,0xb871e4];
-function mesh(parent,geometry,color,x,y,z,a,b,c){
- const o=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.47,metalness:color===metal||color===brass?.67:.16}));
- o.position.set(x,y,z);o.scale.set(a,b,c);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o
+const canvas = document.querySelector('#room');
+const ctx = canvas.getContext('2d');
+const chipColors = ['#55bfff', '#ff624f', '#cd91ff'];
+const itemColors = ['#92d6c2', '#c2d583', '#deb575', '#ef8a68', '#b8a8d8',
+  '#dc97b7', '#d1b374', '#83bdd0', '#e0a95f', '#ddd0b7'];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const stock = [[], []];
+let held = { actor: 0, progress: 0, target: 1, id: -1, stroke: 0 };
+let delivery, loading, damage = 0, fall = 0, shock = 0;
+let width, height, ratio, compact;
+
+function ellipse(x, y, rx, ry, fill) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
 }
-const ball=(p,...args)=>mesh(p,sphere,...args);
-scene.add(new T.HemisphereLight(0xe8d7b4,0x526761,1.7));
-const key=new T.PointLight(0xffdfa6,38,15);key.position.set(-1,3.8,1.3);key.castShadow=true;scene.add(key);
-const rim=new T.PointLight(0x87c9c7,21,12);rim.position.set(2,2,-2);scene.add(rim);
-mesh(scene,tube,0x785940,0,.65,0,2.5,.14,1.46);
-for(let i=-3;i<=3;i++){mesh(scene,tube,metal,i*1.5,1,-4,.08,7,.08);mesh(scene,ring,0x4c615b,i*1.5,1,-4,.72,1.65,.9)}
-ball(scene,metal,0,3.15,-1,.54,.12,.54);
-const dealer=group();dealer.position.set(0,.85,-1.44);
-ball(dealer,coat,0,.44,0,.66,.72,.38);ball(dealer,bone,0,1.34,0,.32,.44,.3);
-for(const s of [-1,1]){ball(dealer,0x172421,s*.14,1.38,.26,.092,.032,.027);ball(dealer,coat,s*.52,.34,.12,.21,.49,.21)}
-const device=group();ball(device,metal,0,0,0,.19,.13,.31);ball(device,brass,0,.075,-.08,.13,.09,.14);ball(device,0x87cbaa,0,.02,-.27,.095,.063,.065);
-const hands=[1,-1].map((s,i)=>{const h=group();ball(h,coat,0,-.02,s*.22,.13,.13,.29);ball(h,i?metal:bone,0,0,0,.135,.085,.15);for(let j=0;j<4;j++)ball(h,i?metal:bone,(j-1.5)*.051,0,-.105*s,.032,.039,.093);return h});
-const tools=[0x87dbc6,0xbccd82,0xe0ac67,0xd47b58,0xb6a6d4,0xcd8fa9,0xbda35f,0x96baca,0xccab74,0xd9c9a9];
-function item(id){const p=group();mesh(p,[ring,sphere,tube][id%3],tools[id],0,0,0,.105,.13,.085);ball(p,brass,.025,.1,0,.04,.045,.035);return p}
-const props=tools.map((_,i)=>item(i));props.forEach(o=>o.visible=false);
-function slot(s,i){return new T.Vector3((s?-1:1)*(.84+i%4*.28),.77,s?-.47-Math.floor(i/4)*.25:.62+Math.floor(i/4)*.25)}
-const slots=[[],[]],inventory=[[],[]];
-for(let s=0;s<2;s++)for(let i=0;i<8;i++){const loc=slot(s,i);mesh(scene,tube,metal,loc.x,.73,loc.z,.119,.024,.119);slots[s].push(null)}
-function dispose(o){if(!o)return;o.removeFromParent();o.traverse(m=>m.material?.dispose())}
-export function racksChanged(stock){stock.forEach((ids,s)=>{inventory[s]=ids.slice();slots[s].forEach((o,i)=>{if(o?.userData.id===ids[i])return;dispose(o);slots[s][i]=null;if(ids[i]!==undefined){const p=item(ids[i]);p.position.copy(slot(s,i));p.userData.id=ids[i];slots[s][i]=p}})})}
-const arm=group(),joint=ball(arm,brass,-1.98,1.25,0,.11,.11,.11),link=mesh(arm,tube,metal,0,0,0,.065,1,.065);
-function armTo(point){const delta=point.clone().sub(joint.position);link.position.copy(joint.position).addScaledVector(delta,.5);link.scale.y=delta.length();link.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize())}
-armTo(new T.Vector3(-1.85,.83,.15));
-async function animate(ms,fn){const start=performance.now();await new Promise(done=>{function frame(now){const p=Math.min(1,(now-start)/ms);fn(p);if(p<1)requestAnimationFrame(frame);else done()}requestAnimationFrame(frame)})}
-export async function deliver(s,i,id,ms){const p=item(id),a=new T.Vector3(-1.85,.83,.15),b=slot(s,i);await animate(ms,t=>{p.position.lerpVectors(a,b,t);p.position.y+=.34*Math.sin(t*Math.PI);armTo(p.position)});dispose(p);armTo(a)}
-export function pose(actor=0,t=0,target=1,id=-1,stroke=0){
- const s=actor?-1:1, dock=id<0?new T.Vector3(0,.83,.13):slot(actor,Math.max(0,inventory[actor].indexOf(id)));
- const lift=Math.max(0,(t-.45)/.55),p=dock.clone().lerp(new T.Vector3(.2*s,1.24,.55*s),lift);p.y+=stroke*.13;
- device.position.copy(id<0?p:new T.Vector3(0,.83,.13));device.rotation.y=id<0?Math.PI*(1-target)*lift:0;
- props.forEach((obj,i)=>{obj.visible=i===id;if(obj.visible){obj.position.copy(p);obj.rotation.z=stroke*(1+i*.28)}});
- hands.forEach((h,i)=>{const sign=i?-1:1;h.position.set(sign*.85,.84,sign*1.16);if(i===actor)h.position.lerp(p.clone().add(new T.Vector3(sign*.13,-.02,0)),Math.min(1,t/.45))})
+
+function path(points, fill, stroke) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.stroke();
+  }
 }
-const screen=document.createElement('canvas');screen.width=384;screen.height=152;
-const tex=new T.CanvasTexture(screen);tex.colorSpace=T.SRGBColorSpace;
-const monitor=new T.Mesh(new T.PlaneGeometry(.91,.36),new T.MeshBasicMaterial({map:tex}));monitor.position.set(1.36,.94,-.39);monitor.rotation.x=-.45;scene.add(monitor);
-export function setVitals(name,hp,n){const g=screen.getContext('2d');g.fillStyle='#182b29';g.fillRect(0,0,384,152);g.font='bold 37px sans-serif';[name,'审判官'].forEach((v,i)=>{g.fillStyle=i?'#efb09b':'#a1e5c7';g.fillText(v,12,55+i*67,230);g.fillText(hp[i]+'/'+(i?n:(window.hubPersonal?.durability ?? n)),265,55+i*67)});tex.needsUpdate=true}
-export function wear(v){dealer.children[1].material.color.setHex(bone).multiplyScalar(1-v*.24)}
-export async function collapseDealer(ms){await animate(ms,p=>{dealer.rotation.z=1.18*p*p;dealer.position.y=.85-.48*p})}
-export function seatDealer(){dealer.rotation.z=0;dealer.position.y=.85}
-let zoom=0,shock=0,pan=0;
-export async function impact(ms){await animate(ms,t=>{shock=Math.exp(-6*t)*Math.sin(21*t)});shock=0}
-export async function loadChips(bag,speed,click){
- const list=[...bag].sort().map((c,i)=>{const o=mesh(scene,tube,colors[c],-.99+i*.145,.84,.42,.061,.19,.061);return o});
- await animate(900/speed,p=>zoom=p);
- for(const chip of list){const a=chip.position.clone();await animate(260/speed,t=>{chip.position.lerpVectors(a,new T.Vector3(0,.85,.12),t);chip.position.y+=.32*Math.sin(Math.PI*t);chip.rotation.x=t*1.3});dispose(chip);click()}
- await animate(300/speed,p=>zoom=1-p)
+
+function plate(x, y, w, h, radius, fill, border) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (border) {
+    ctx.strokeStyle = border;
+    ctx.stroke();
+  }
 }
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight,false)}
-addEventListener('resize',resize);addEventListener('pointermove',e=>pan=(e.clientX/innerWidth-.5)*.19);
-pose();resize();renderer.setAnimationLoop(now=>{const d=Math.max(1,1.5/camera.aspect);camera.position.set(pan+shock*.055,2.16+.008*Math.sin(now*.0018)+shock*.085,3.52*d-zoom*.62);camera.lookAt(0,1.21-zoom*.28,-.15);camera.rotateZ(shock*.034);renderer.render(scene,camera)});
+
+function gradient(y, bottom, first, last) {
+  const fill = ctx.createLinearGradient(0, y, 0, bottom);
+  fill.addColorStop(0, first);
+  fill.addColorStop(1, last);
+  return fill;
+}
+
+function archive() {
+  const ambient = ctx.createRadialGradient(0, -108, 15, 0, -64, 450);
+  ambient.addColorStop(0, '#39534b');
+  ambient.addColorStop(.55, '#1b2e2e');
+  ambient.addColorStop(1, '#10191c');
+  ctx.fillStyle = ambient;
+  ctx.fillRect(-width / 2, -height / 2, width, height);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.scale(side, 1);
+    for (let bay = 0; bay < 3; bay++) {
+      const x = 157 + bay * 112;
+      plate(x, -218, 104, 287, 7, '#172526', '#42524a');
+      for (let shelf = 0; shelf < 4; shelf++) {
+        const y = -195 + shelf * 55;
+        plate(x + 7, y, 90, 45, 2, '#263631');
+        for (let box = 0; box < 4; box++) {
+          const offset = x + 11 + box * 21;
+          plate(offset, y + 5 + (box % 2) * 6, 17, 39 - (box % 2) * 6, 2,
+            ['#4c5140', '#545342', '#3c4943', '#5e5845'][box]);
+          ctx.fillStyle = '#89836a';
+          ctx.fillRect(offset + 4, y + 22, 8, 3);
+        }
+        ctx.fillStyle = '#141f20';
+        ctx.fillRect(x + 4, y + 45, 96, 7);
+      }
+    }
+    ctx.restore();
+  }
+  const lamp = ctx.createRadialGradient(0, -216, 7, 0, -216, 117);
+  lamp.addColorStop(0, '#ffda8f65');
+  lamp.addColorStop(1, '#ffda8f00');
+  ellipse(0, -216, 117, 117, lamp);
+  path([[-49, -230], [49, -230], [66, -214], [-66, -214]], '#635c46');
+  ellipse(0, -214, 63, 6, '#ebcc87');
+}
+
+function dealer() {
+  ctx.save();
+  ctx.translate(56 * fall, -94 + 65 * fall);
+  ctx.rotate(fall * 1.08);
+  ellipse(0, 12, 88, 75, '#182725');
+  path([[-81, 52], [-66, -18], [-32, -38], [32, -38], [66, -18], [81, 52]],
+    gradient(-38, 52, '#435950', '#1d2b2b'), '#4f6257');
+  path([[-32, -35], [0, -5], [-18, 51], [-45, -8]], '#273c37');
+  path([[32, -35], [0, -5], [18, 51], [45, -8]], '#30453e');
+  path([[-34, -83], [-25, -108], [0, -117], [25, -108], [34, -83],
+    [28, -48], [0, -30], [-28, -48]],
+    gradient(-110, -35, '#e1d6b7', '#847e69'), '#a79b7b');
+  path([[-29, -80], [-8, -76], [-10, -68], [-25, -69]], '#202c2c');
+  path([[29, -80], [8, -76], [10, -68], [25, -69]], '#202c2c');
+  path([[-2, -76], [-8, -54], [3, -51], [7, -55]], '#746c5a');
+  ctx.strokeStyle = '#544f43';
+  ctx.beginPath();
+  ctx.moveTo(-12, -45);
+  ctx.lineTo(12, -45);
+  ctx.stroke();
+  if (damage > 0) {
+    ctx.globalAlpha = damage * .42;
+    path([[-29, -79], [-9, -77], [1, -57], [-12, -47], [-28, -54]], '#582d26');
+  }
+  ctx.restore();
+}
+
+function table() {
+  const edge = compact ? 209 : 331;
+  const back = compact ? 163 : 238;
+  const top = [[-back, -62], [back, -62], [edge, 177], [-edge, 177]];
+  path(top.map(([x, y]) => [x, y + 15]), '#32291f', '#826748');
+  path(top, gradient(-62, 177, '#68543a', '#413126'), '#ae8c5c');
+  ctx.save();
+  ctx.beginPath();
+  top.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.clip();
+  for (let i = 0; i < 26; i++) {
+    const y = -50 + i * 9;
+    ctx.beginPath();
+    ctx.moveTo(-edge, y);
+    ctx.bezierCurveTo(-100, y - 8, 112, y + 14, edge, y + 3);
+    ctx.strokeStyle = i % 3 ? '#d9b07b13' : '#1718144d';
+    ctx.stroke();
+  }
+  ctx.restore();
+  ellipse(0, 58, 65, 43, '#272925');
+  ellipse(0, 55, 58, 40, '#44483b');
+  ellipse(0, 55, 52, 34, '#202b2a');
+  for (const y of [-29, 145]) {
+    const aimed = held.id < 0 && held.progress > .7 && held.target === Number(y < 0);
+    plate(-31, y - 8, 62, 16, 4, aimed ? '#674337' : '#333e35', aimed ? '#ffc784' : '#928364');
+    ellipse(0, y, 4, 4, aimed ? '#ffd68d' : '#9fac8a');
+  }
+}
+
+function slot(side, index) {
+  const step = compact ? 28 : 36;
+  const edge = compact ? 91 : 132;
+  return [(side ? -1 : 1) * (edge + index % 4 * step),
+    (side ? -26 : 104) + Math.floor(index / 4) * 30];
+}
+
+function item(id, x, y, angle = 0, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ellipse(0, 8, 12, 6, '#11181786');
+  plate(-11, -11, 22, 22, id % 3 === 0 ? 9 : 4, '#273637', itemColors[id]);
+  ctx.fillStyle = itemColors[id];
+  ctx.font = 'bold 11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(['◈', '+', '⊓', '↯', '◎', '⇄', '≋', '⬡', '✦', '↶'][id], 0, 0);
+  ctx.restore();
+}
+
+function device(x, y, angle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ellipse(0, 8, 30, 35, '#11181785');
+  ctx.rotate(angle);
+  plate(-24, -32, 48, 65, 13, gradient(-32, 33, '#738379', '#303b37'), '#9ca296');
+  plate(-16, -25, 32, 40, 7, '#253231', '#a39671');
+  plate(-10, -38, 20, 18, 4, '#444e46', '#a39671');
+  ellipse(0, -6, 8, 10, '#769e88');
+  ellipse(0, -7, 4, 6, '#c2e5a9');
+  plate(-10, 19, 20, 5, 2, '#b79b64');
+  ctx.restore();
+}
+
+function objects() {
+  const { actor, progress, target, id, stroke } = held;
+  const slotIndex = stock[actor].indexOf(id);
+  for (const side of [0, 1]) {
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = slot(side, i);
+      ellipse(x, y, 13, 12, '#282921');
+      ellipse(x, y, 10, 9, '#71624a');
+      const prop = stock[side][i];
+      if (prop !== undefined && !(side === actor && i === slotIndex && progress > .45)) {
+        item(prop, x, y);
+      }
+    }
+  }
+  const lift = Math.max(0, (progress - .45) / .55);
+  const [dockX, dockY] = id < 0 ? [0, 55] : slot(actor, Math.max(0, slotIndex));
+  const x = dockX * (1 - lift) + (actor ? -44 : 47) * lift;
+  const y = dockY * (1 - lift) + (actor ? 0 : 115) * lift - stroke * 12;
+  if (id < 0) device(x, y, (1 - target) * Math.PI * lift);
+  else {
+    device(0, 55, 0);
+    if (progress > .45) item(id, x, y, stroke * .8, 1 + lift * .45);
+  }
+  if (progress > 0) {
+    const handX = (actor ? -66 : 66) + (x - (actor ? -66 : 66)) * progress;
+    const handY = (actor ? -24 : 159) + (y - (actor ? -24 : 159)) * progress;
+    ctx.lineWidth = 16;
+    ctx.strokeStyle = '#293e39';
+    ctx.beginPath();
+    ctx.moveTo(actor ? -66 : 66, actor ? -44 : 183);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ellipse(handX, handY, 9, 7, actor ? '#849489' : '#bb9d78');
+  }
+  if (delivery) {
+    const [x, y] = slot(delivery.side, delivery.index);
+    const start = delivery.side ? -157 : 157;
+    const armX = start + (x - start) * delivery.progress;
+    const armY = 38 + (y - 38) * delivery.progress - 28 * Math.sin(Math.PI * delivery.progress);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#8c9280';
+    ctx.beginPath();
+    ctx.moveTo(start, 38);
+    ctx.lineTo(armX, armY);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ellipse(start, 38, 8, 8, '#c4a978');
+    item(delivery.id, armX, armY);
+  }
+  if (loading) {
+    loading.colors.forEach((color, i) => {
+      if (i < loading.index) return;
+      const progress = i === loading.index ? loading.progress : 0;
+      const x = (i - (loading.colors.length - 1) / 2) * 18 * (1 - progress);
+      const y = 135 - 80 * progress - 25 * Math.sin(Math.PI * progress);
+      plate(x - 5, y - 9, 10, 18, 4, chipColors[color], '#e8e0c2');
+    });
+  }
+}
+
+function render() {
+  if (!width || !height) return;
+  const scale = Math.min(width / (compact ? 416 : 700), height / 490);
+  ctx.setTransform(ratio, 0, 0, ratio, width * ratio / 2, height * ratio / 2);
+  archive();
+  ctx.scale(scale, scale);
+  ctx.translate(4 * shock, 6 * shock + 15);
+  dealer();
+  table();
+  objects();
+}
+
+function resize() {
+  ({ width, height } = canvas.getBoundingClientRect());
+  ratio = Math.min(devicePixelRatio, 2);
+  compact = width < 600 && width < height;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  render();
+}
+
+function animate(ms, update) {
+  if (reducedMotion.matches) {
+    update(1);
+    render();
+    return Promise.resolve();
+  }
+  const start = performance.now();
+  return new Promise(resolve => {
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / ms);
+      update(progress);
+      render();
+      if (progress < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+export function pose(actor = 0, progress = 0, target = 1, id = -1, stroke = 0) {
+  held = { actor, progress, target, id, stroke };
+  render();
+}
+
+export function racksChanged(items) {
+  stock[0] = items[0].slice();
+  stock[1] = items[1].slice();
+  render();
+}
+
+export async function deliver(side, index, id, ms) {
+  delivery = { side, index, id, progress: 0 };
+  await animate(ms, progress => { delivery.progress = progress; });
+  delivery = undefined;
+  render();
+}
+
+export function wear(value) {
+  damage = value;
+  render();
+}
+
+export async function collapseDealer(ms) {
+  await animate(ms, progress => { fall = progress * progress; });
+}
+
+export function seatDealer() {
+  fall = 0;
+  render();
+}
+
+export async function impact(ms) {
+  await animate(ms, progress => {
+    shock = Math.exp(-6 * progress) * Math.sin(21 * progress);
+  });
+  shock = 0;
+  render();
+}
+
+export async function loadChips(bag, speed, click) {
+  loading = { colors: [...bag].sort(), index: 0, progress: 0 };
+  await animate(700 / speed, () => {});
+  for (let index = 0; index < bag.length; index++) {
+    loading.index = index;
+    await animate(260 / speed, progress => { loading.progress = progress; });
+    click();
+  }
+  loading = undefined;
+  render();
+}
+
+new ResizeObserver(resize).observe(canvas);
+resize();

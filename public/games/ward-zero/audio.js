@@ -11,7 +11,7 @@ const mazeAudio = (() => {
       musicBus.gain.value=.65*music;
     }
   }
-  let stride, musicAt, strangerAt, foot, breathAt;
+  let stride, musicAt, strangerAt, foot, breathAt, heartAt;
   const sources = new Set();
   const range = (a, b) => a + Math.random() * (b - a);
 
@@ -66,7 +66,7 @@ const mazeAudio = (() => {
     const now = context.currentTime;
     playSource(gust, depth, now);
     playSource(wind, filter, now);
-    breathAt = 0;
+    breathAt = heartAt = 0;
     stride = 0.6;
     foot = 1;
     strangerAt = now + range(8, 18);
@@ -125,13 +125,25 @@ const mazeAudio = (() => {
     playSource(air, throat, time, time + length);
   }
 
-  function update(distance, exhausted) {
+  function heartbeat(time, pressure) {
+    const pulse = context.createOscillator();
+    pulse.frequency.setValueAtTime(76, time);
+    pulse.frequency.exponentialRampToValueAtTime(39, time + .12);
+    playSource(pulse, envelope(time, .16 + pressure * .28, .015, .14, 0), time, time + .15);
+  }
+
+  function update(distance, panting, pressure, heartbeatEnabled) {
     if (!bus || context.state !== 'running') return;
     const now = context.currentTime;
-    if (exhausted && now >= breathAt) {
-      breath(now, 1650, 0.24, 0.42);
-      breath(now + 0.26, 980, 0.43, 0.55);
-      breathAt = now + range(0.76, 0.9);
+    if (heartbeatEnabled && now >= heartAt) {
+      heartbeat(now, pressure);
+      heartbeat(now + .15, pressure * .65);
+      heartAt = now + 60 / (66 + pressure * 96);
+    }
+    if (panting > .02 && now >= breathAt) {
+      breath(now, 1650, .24, .2 + panting * .22);
+      breath(now + .26, 980, .35, .24 + panting * .31);
+      breathAt = now + 1.28 - panting * .5;
     }
     stride += distance;
     if (stride >= 0.88) {

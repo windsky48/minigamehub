@@ -24,7 +24,7 @@ function persist(){
 }
 function checkpoint(){
  archive.current=stage;
- archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey};
+ archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge};
  nextCheckpoint=elapsed+10;
  persist();
 }
@@ -40,6 +40,7 @@ function launch(index){
  enterStage(index,slot?(slot.layoutVersion||1):currentLayoutVersion);
  elapsed=index===archive.current?(archive.carryTime||0):0;
  if(slot){
+  if(Number.isFinite(slot.mapCharge))mapCharge=Math.max(0,Math.min(mapCapacity,slot.mapCharge));
   for(const [col,row] of slot.opened){if(map[row]?.[col]==='D')unlockDoor(col,row,true)}
   x=slot.x;y=slot.y;angle=slot.angle;elapsed=slot.elapsed;stamina=slot.stamina;
   exhausted=slot.exhausted;pieces=slot.pieces.map(p=>({...p}));joined=slot.joined;hasKey=slot.hasKey;spawnWatcher(slot.watcher);
@@ -82,9 +83,25 @@ async function readArchive(){
  }catch{note('存档读取失败，可重试或临时游玩');el('retry').hidden=false}
  finally{loading=false;el('go').disabled=false;el('selectStage').disabled=false;home()}
 }
+const feedbackOptions={heartbeat:'心跳声',footDirection:'脚步方向',panting:'喘气声',edgeNoise:'屏幕边缘干扰'};
 const preferences={effects:1,scream:1,music:1,sensitivity:1,realImage:false,scareSeconds:.9};
+for(const [name,title] of Object.entries(feedbackOptions)){
+ const label=document.createElement('label');
+ label.className='photoOption';
+ const input=document.createElement('input');
+ input.type='checkbox';input.id=name;
+ label.append(input,title);el('options').append(label);
+ input.onchange=()=>{
+  applyPreferences({...preferences,[name]:input.checked});
+  archive.preferences={...preferences};persist();
+ };
+}
 const sliderNames=['effects','scream','music','sensitivity'];
 function applyPreferences(saved){
+ for(const name of Object.keys(feedbackOptions)){
+  preferences[name]=saved?.[name]!==false;
+  el(name).checked=preferences[name];
+ }
  for(const name of sliderNames){
   const slider=el(name);
   const value=saved?.[name];
