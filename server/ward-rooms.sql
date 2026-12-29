@@ -16,3 +16,9 @@ create table if not exists ward_members (
 );
 alter table ward_rooms enable row level security;
 alter table ward_members enable row level security;
+
+-- Upgrades existing double-player rooms without rewriting their saved progress.
+alter table ward_rooms add column if not exists voice jsonb not null default '{}';
+alter table ward_members add column if not exists ready boolean not null default false;
+alter table ward_members add column if not exists active boolean not null default true;
+alter table ward_members add column if not exists mainland boolean not null default false;

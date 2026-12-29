@@ -38,7 +38,7 @@ export function connectGame(frame: HTMLIFrameElement, game: string, report: (mes
       void fetch('/api/ward-rooms',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify(data),signal:AbortSignal.timeout(7000)})
         .then(async response=>port.postMessage(await response.json()))
-        .catch(()=>port.postMessage({error:'双人服务暂不可用'}))
+        .catch(()=>port.postMessage({error:'多人服务暂不可用'}))
         .finally(()=>port.close());
       return;
     }

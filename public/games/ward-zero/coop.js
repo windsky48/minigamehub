@@ -8,10 +8,16 @@ coopPanel.innerHTML=`
  <div class="coop-controls">
   <button id="coop-create" type="button">创建房间</button>
   <form id="coop-join"><input id="coop-code" maxlength="8" aria-label="房间码" placeholder="8 位房间码" autocomplete="off"><button>加入或继续</button></form>
+  <button id="coop-ready" type="button" hidden>准备</button>
   <button id="coop-start" type="button" hidden>开始探索</button>
   <button id="coop-leave" type="button">返回</button>
  </div>
  <p id="coop-status" role="status"></p>
+ <ul id="coop-members" aria-label="房间成员" hidden></ul>
+ <div id="coop-voice" hidden>
+  <button id="coop-mic" type="button" aria-pressed="false">开启麦克风</button>
+  <span id="coop-voice-status" role="status"></span>
+ </div>
  <details id="coop-chat" hidden>
   <summary>房间聊天 <span id="coop-unread"></span></summary>
   <ol id="coop-messages" role="log" aria-label="聊天记录"></ol>
@@ -20,8 +26,37 @@ coopPanel.innerHTML=`
  </details>`;
 document.body.append(coopPanel);
 const coopButton=document.createElement('button');
-coopButton.id='coop-mode';coopButton.type='button';coopButton.textContent='双人合作';
+coopButton.id='coop-mode';coopButton.type='button';coopButton.textContent='多人合作';
 el('selectStage').after(coopButton);
+let coopVoiceUntil=0;
+const isCoopSpeaking=()=>el('coop-mic').getAttribute('aria-pressed')==='true'&&Date.now()<coopVoiceUntil;
+const coopVoice=createWardVoice({
+ request:async(action,data={})=>{
+  const code=coopRoom?.code;
+  const reply=await roomRequest({action,code,...data});
+  if(reply.error)throw Error(reply.error);
+  if(coopRoom?.code===code&&reply.voice.epoch>=coopRoom.voice.epoch){
+   coopRoom.voice=reply.voice;coopVoice.setRoom({code,voice:reply.voice});
+  }
+  return reply;
+ },
+ status:message=>{el('coop-voice-status').textContent=message},
+ noise:()=>{coopVoiceUntil=Date.now()+950},
+ onMicrophone:showCoopMic
+});
+function showCoopMic(enabled){
+ const mic=el('coop-mic');
+ mic.setAttribute('aria-pressed',String(enabled));
+ mic.textContent=enabled?'关闭麦克风':'开启麦克风';
+ if(!enabled)coopVoiceUntil=0;
+}
+el('coop-mic').onclick=async()=>{
+ const mic=el('coop-mic');
+ const enabled=mic.getAttribute('aria-pressed')!=='true';
+ mic.disabled=true;showCoopMic(enabled);
+ try{showCoopMic(await coopVoice.setEnabled(enabled))}
+ finally{mic.disabled=false}
+};
 
 function roomRequest(data){
  if(parent===window)return fetch('/api/ward-rooms',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -50,25 +85,43 @@ function updateCoopUI(){
  coopPanel.querySelector('.coop-controls').hidden=!lobby;
  el('coop-create').hidden=active;
  el('coop-join').hidden=active;
- el('coop-start').hidden=!active||!coopRoom.host||coopRoom.online<2||
-  Boolean(coopRoom.state&&(!coopRoom.state.complete||coopRoom.state.stage===4));
+ const preparing=active&&(!coopRoom.state||coopRoom.state.complete&&coopRoom.state.stage<4);
+ const ready=Boolean(coopRoom?.members?.find(member=>member.id===coopRoom.selfId)?.ready);
+ el('coop-ready').hidden=!lobby||!preparing;
+ el('coop-ready').textContent=ready?'取消准备':'准备';
+ el('coop-ready').setAttribute('aria-pressed',String(ready));
+ el('coop-start').hidden=!preparing||!coopRoom.host;
+ el('coop-start').disabled=!coopRoom?.canStart;
  el('coop-start').textContent=coopRoom?.state?'开启下一关':'开始探索';
+ el('coop-members').hidden=!active||(!lobby&&!coopRoom.members?.some(member=>member.canDrop));
+ el('coop-voice').hidden=!active;
  el('coop-chat').hidden=!active;
  if(lobby)el('panel').hidden=true;
 }
 function syncPayload(){
  if(coopStage<0||coopRoom?.state?.complete)return {};
  return {stage:coopStage,player:{x,y,angle:Math.atan2(Math.sin(angle),Math.cos(angle)),stamina,
-  elapsed,exhausted,charge:mapCharge,mapDrops:mapDrops.map(({col,row})=>[col,row]),running:coopRunning&&state==='play'},
+  elapsed,exhausted,charge:mapCharge,mapDrops:mapDrops.map(({col,row})=>[col,row]),running:coopRunning&&state==='play',voiceNoise:state==='play'&&isCoopSpeaking()},
   taken:pieces.flatMap((piece,index)=>piece.taken?[index]:[]),assembled:hasKey,doors:opened,watcher:watcher&&{x:watcher.x,y:watcher.y}};
 }
 let chatVersion='';
 function applyRoom(reply){
  const previous=coopRoom;
+ if(previous?.code===reply.code&&previous.voice.epoch>reply.voice.epoch)reply.voice=previous.voice;
  coopRoom=reply;
+ coopVoice.setRoom({code:reply.code,voice:reply.voice});
  const shared=reply.state;
- el('coop-status').textContent='房间 '+reply.code+' · '+reply.online+'/2 在线'+
+ el('coop-status').textContent='房间 '+reply.code+' · '+reply.online+'/6 在线'+
   (shared?.complete?(shared.stage===4?' · 五关均已通过':' · 已通关，等待开启下一关'):reply.online<2?' · 等待队友':'');
+ el('coop-members').replaceChildren(...(reply.members||[]).map(member=>{
+  const row=document.createElement('li');
+  row.textContent=member.name+(member.host?'（房主）':'')+(member.id===reply.selfId?'（你）':'')+' · '+(!member.online?'离线':member.ready?'已准备':'在线');
+  if(member.canDrop){
+   const button=document.createElement('button');button.type='button';button.textContent='移出';
+   button.onclick=()=>void coopAction('drop',{memberId:member.id});row.append(' ',button);
+  }
+  return row;
+ }));
  const version=JSON.stringify(reply.messages);
  if(version!==chatVersion){
   chatVersion=version;
@@ -135,16 +188,30 @@ el('coop-join').onsubmit=event=>{
  void coopAction('join',{code:el('coop-code').value.trim().toUpperCase()});
 };
 el('coop-start').onclick=()=>{
- if(coopBusy||!coopRoom)return;
+ if(coopBusy||!coopRoom?.canStart)return;
  const index=(coopRoom.state?.stage??-1)+1;
  enterStage(index,currentLayoutVersion,true);
  void coopAction('start',{pieces:pieces.map(p=>[p.col,p.row]),watcher:watcher&&{x:watcher.x,y:watcher.y}});
 };
+el('coop-ready').onclick=()=>{
+ const self=coopRoom?.members?.find(member=>member.id===coopRoom.selfId);
+ if(self)void coopAction('ready',{ready:!self.ready});
+};
 async function leaveCoop(){
  if(coopBusy||coopLeaving)return;
  coopLeaving=true;
- if(coopRoom)await coopAction('sync',syncPayload());
+ if(coopRoom){
+  try{
+   const reply=await roomRequest({action:'leave',code:coopRoom.code,...syncPayload()});
+   if(reply.error)throw Error(reply.error);
+  }catch(error){
+   el('coop-status').textContent=error.message;
+   coopLeaving=false;
+   return;
+  }
+ }
  coopRoom=null;coopStage=-1;coopWatcherTarget=null;coopRunning=false;chatVersion='';
+ coopVoice.setRoom(null);showCoopMic(false);
  el('coop-messages').replaceChildren();el('coop-chat').open=false;
  el('coop-unread').textContent='';el('coop-text').value='';el('coop-chat-status').textContent='';
  coopLeaving=false;

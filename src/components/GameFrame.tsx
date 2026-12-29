@@ -82,9 +82,8 @@ export default function GameFrame({ slug, title }: Props) {
         src={saveGames.includes(slug) ? undefined : `/games/${slug}/index.html`}
         ref={frame}
         loading="lazy"
-        // 仅此受信任的 Vite 游戏需要同源权限，否则模块请求的来源为 null。
-        sandbox={slug === "skyports" ? "allow-scripts allow-same-origin allow-modals" : ["pixel-nightwatch", "optical-illusion", "cat-closet", "midnight-verdict", "dawn-route"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
-        allow="autoplay; fullscreen"
+        sandbox={slug === "skyports" ? "allow-scripts allow-same-origin allow-modals" : ["pixel-nightwatch", "optical-illusion", "cat-closet", "midnight-verdict", "dawn-route", "ward-zero"].includes(slug) ? "allow-scripts allow-same-origin" : "allow-scripts"}
+        allow={slug === "ward-zero" ? "autoplay; fullscreen; microphone 'self'" : "autoplay; fullscreen"}
         className={`w-full border-0 ${fullscreen ? "min-h-0 flex-1" : "h-[70dvh] min-h-[32rem] max-h-[52rem] [@media(orientation:landscape)_and_(max-height:600px)]:min-h-0"}`}
       />
     </section>

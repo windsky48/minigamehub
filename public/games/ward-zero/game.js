@@ -324,7 +324,7 @@ function updatePuzzle(){
   if(pieces.length===1&&count)hasKey=true;
   if(count===3&&!hasKey){screen('assemble');return}
   el('openRoom').hidden=!nearbyDoor();
-  const goal=hasKey?'钥匙已集齐 · 两人前往绿灯出口':'共同搜寻钥匙　'+count+' / '+pieces.length;
+  const goal=hasKey?'钥匙已集齐 · 全队前往绿灯出口':'共同搜寻钥匙　'+count+' / '+pieces.length;
   if(el('goal').textContent!==goal)el('goal').textContent=goal;
   return;
  }

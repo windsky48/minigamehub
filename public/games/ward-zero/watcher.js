@@ -52,16 +52,20 @@ function planWatcher(){
 }
 function moveWatcher(dt,running){
  if(!watcher)return;
- const w=watcher,distance=Math.hypot(w.x-x,w.y-y);
+ const w=watcher;
  w.alert=Math.max(0,w.alert-dt);w.think-=dt;
  if(w.think<=0){
   w.think=.35;
-  const partner=coopRoom?.partner;
-  const partnerDistance=partner?Math.hypot(w.x-partner.x,w.y-partner.y):Infinity;
-  const detectsLocal=(distance<9&&seesPlayer())||(running&&distance<12);
-  const detectsPartner=partner&&((partnerDistance<9&&seesPlayer(partner.x,partner.y))||(partner.running&&partnerDistance<12));
-  if(detectsLocal||detectsPartner){
-   const targetPlayer=detectsPartner&&(!detectsLocal||partnerDistance<distance)?partner:{x,y};
+  const local={x,y,running,voiceNoise:coopRoom&&isCoopSpeaking()};
+  let targetPlayer=null,nearest=Infinity;
+  for(const player of [local,...(coopRoom?.partners||[])]){
+   const distance=Math.hypot(w.x-player.x,w.y-player.y);
+   if(distance<nearest&&((distance<9&&seesPlayer(player.x,player.y))||
+     (player.running&&distance<12)||(player.voiceNoise&&distance<15))){
+    targetPlayer=player;nearest=distance;
+   }
+  }
+  if(targetPlayer){
    const target=Math.floor(targetPlayer.y)*map[0].length+Math.floor(targetPlayer.x);
    if(w.target!==target){w.target=target;planWatcher()}
    w.alert=3.5;
@@ -103,7 +107,7 @@ watcherArt.width=48;watcherArt.height=80;
  g.fillStyle='#ffae71';g.fillRect(19,12,2,1);g.fillRect(26,12,2,1);
 }
 function drawWatcher(dx,dy,plane,t){
- const actors=[{position:watcher,color:'#ffae71'},{position:coopRoom?.partner,color:'#87e6d0'}]
+ const actors=[{position:watcher,color:'#ffae71'},...(coopRoom?.partners||[]).map(position=>({position,color:'#87e6d0'}))]
   .filter(actor=>actor.position)
   .sort((a,b)=>Math.hypot(b.position.x-x,b.position.y-y)-Math.hypot(a.position.x-x,a.position.y-y));
  for(const actor of actors)drawActor(actor.position,actor.color,dx,dy,plane,t);
@@ -118,7 +122,7 @@ function drawActor(position,color,dx,dy,plane,t){
   if(depth<wallDepth[i])ctx.drawImage(watcherArt,Math.floor((i-left)*48/width),0,1,80,i,top,1,height);
  }
  if(color==='#87e6d0'&&depth<wallDepth[Math.floor(left+width/2)]){
-  ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText('队友',left+width/2,top-6);
+  ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(position.name||'队友',left+width/2,top-6);
  }
 }
 
