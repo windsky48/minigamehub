@@ -40,6 +40,8 @@ public/games/tap-stars/
 
 需要保留玩家进度时，按 [云存档接入教程](docs/cloud-saves.md) 配置普通玩家存档或管理员专属永久存档。
 
+游戏需要兑换货币、续关步数或复活次数时，参见 [网站积分兑换教程](docs/game-points.md)。
+
 ## 本地运行
 
 推荐 Node.js 24 和 npm 11。首次安装在项目根目录执行 `npm.cmd ci`，已有依赖时可跳过。macOS 和 Linux 使用 `npm` 替换 `npm.cmd`。
