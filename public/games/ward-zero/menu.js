@@ -107,7 +107,27 @@ for(const [name,title] of Object.entries(feedbackOptions)){
  };
 }
 const sliderNames=['effects','scream','music','sensitivity'];
+const captureChoices={
+ captureImage:['突脸图片','图片 1','图片 2'],
+ captureSound:['突脸音效','原版音效','新增音效']
+};
+for(const [name,[title,...choices]] of Object.entries(captureChoices)){
+ const label=document.createElement('label');
+ label.className='photoOption';
+ const select=document.createElement('select');
+ select.id=name;
+ select.append(...choices.map((choice,index)=>new Option(choice,index)));
+ label.append(title,select);el('options').append(label);
+ select.onchange=()=>{
+  applyPreferences({...preferences,[name]:Number(select.value)});
+  archive.preferences={...preferences};persist();
+ };
+}
 function applyPreferences(saved){
+ for(const name of Object.keys(captureChoices)){
+  preferences[name]=saved?.[name]===1?1:0;
+  el(name).value=String(preferences[name]);
+ }
  for(const name of Object.keys(feedbackOptions)){
   preferences[name]=saved?.[name]!==false;
   el(name).checked=preferences[name];
@@ -124,7 +144,10 @@ function applyPreferences(saved){
  el('scareSecondsValue').textContent=preferences.scareSeconds?preferences.scareSeconds+' 秒':'关闭';
  preferences.realImage=saved?.realImage===true;
  el('realImage').checked=preferences.realImage;
- if(preferences.realImage&&!capturePhoto.src)capturePhoto.src='capture.png';
+ el('captureImage').disabled=!preferences.realImage;
+ if(preferences.realImage)capturePhotos.forEach((photo,index)=>{
+  if(!photo.hasAttribute('src'))photo.src=(index+1)+'.png';
+ });
  mazeAudio.mix(preferences.effects,preferences.music,preferences.scream);
 }
 for(const name of sliderNames){

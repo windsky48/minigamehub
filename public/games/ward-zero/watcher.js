@@ -89,7 +89,8 @@ function moveWatcher(dt,running){
 }
 function catchPlayer(){
   x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
-  stamina=100;exhausted=false;if(!coopRoom)spawnWatcher();checkpoint();captureStarted=last;screen(preferences.scareSeconds>0?'capture':'caught');
+  stamina=100;exhausted=false;if(!coopRoom)spawnWatcher();checkpoint();captureStarted=last;
+  screen(preferences.scareSeconds>0?'capture':'caught');
 }
 const watcherArt=document.createElement('canvas');
 watcherArt.width=48;watcherArt.height=80;
@@ -127,7 +128,7 @@ function drawActor(position,color,dx,dy,plane,t){
 }
 
 const reducedScareMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const capturePhoto=new Image();
+const capturePhotos=[new Image(),new Image()];
 let captureStarted=0;
 
 function drawCapture(t){
@@ -138,7 +139,8 @@ function drawCapture(t){
  const zoom=.21+.79*rush;
  ctx.save();
  ctx.fillStyle='#090b09';ctx.fillRect(0,0,w,h);
- if(preferences.realImage&&capturePhoto.complete&&capturePhoto.naturalWidth){
+ const capturePhoto=capturePhotos[preferences.captureImage];
+ if(preferences.realImage&&capturePhoto?.complete&&capturePhoto.naturalWidth){
   const ratio=capturePhoto.naturalWidth/capturePhoto.naturalHeight;
   const fullWidth=matchMedia('(pointer: coarse)').matches?Math.max(w,h*ratio):w;
   const width=fullWidth*zoom,height=width/ratio;

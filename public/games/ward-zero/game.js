@@ -522,7 +522,7 @@ function screen(next){
  if(!play&&next!=='pause')mapHeld=false;
  updateInventory();
  if(play)mazeAudio.start();else mazeAudio.stop();
- if(next==='capture')mazeAudio.scream();
+ if(next==='capture')mazeAudio.scream(preferences.captureSound);
  document.body.classList.toggle('capturing',next==='capture');
  el('panel').hidden=play||next==='capture';el('pause').hidden=!play;el('pad').hidden=!play||!touch;
  el('hint').textContent=touch?(play?'滑动转向　':'方向键移动 · 滑动转向'):'WASD 移动 · Shift 跑步 · ← → 转向';

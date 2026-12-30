@@ -1,7 +1,8 @@
 'use strict';
 const mazeAudio = (() => {
   let context, noise, bus, musicBus;
-  let screamBuffer, activeScream;
+  const screamBuffers=[];
+  let activeScream;
   let effectsLevel=1, musicLevel=1, screamLevel=1;
   function mix(effects,music,screamGain){
     effectsLevel=effects;musicLevel=music;screamLevel=screamGain;
@@ -37,7 +38,11 @@ const mazeAudio = (() => {
     if (!context) {
       context = new Audio();
       const clip=Uint8Array.from(atob(screamMP3),ch=>ch.charCodeAt(0));
-      context.decodeAudioData(clip.buffer,buffer=>{screamBuffer=buffer},()=>{});
+      context.decodeAudioData(clip.buffer,buffer=>{screamBuffers[0]=buffer},()=>{});
+      fetch('2.mp3').then(response=>{
+        if(!response.ok)throw Error('Scream audio unavailable');
+        return response.arrayBuffer();
+      }).then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{screamBuffers[1]=buffer}).catch(()=>{});
       noise = context.createBuffer(1, context.sampleRate * 3, context.sampleRate);
       const samples = noise.getChannelData(0);
       for (let i = 0; i < samples.length; i++) samples[i] = range(-1, 1);
@@ -166,10 +171,11 @@ const mazeAudio = (() => {
       musicAt = now + range(33, 64);
     }
   }
-  function scream(){
-    if(!screamBuffer || activeScream || !effectsLevel || !screamLevel)return;
+  function scream(index){
+    const buffer=screamBuffers[index];
+    if(!buffer || activeScream || !effectsLevel || !screamLevel)return;
     const source=context.createBufferSource();
-    source.buffer=screamBuffer;
+    source.buffer=buffer;
     const gain=context.createGain();
     gain.gain.value=.65*effectsLevel*screamLevel;
     source.connect(gain).connect(context.destination);
