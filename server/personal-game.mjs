@@ -134,7 +134,9 @@ function validProgress(game, progress) {
 
 async function privateGame(env,game,values,progress){
   const base='/games/'+game+'/';
-  const source=await fetch(new URL(base+'index.html',env.SITE_URL),{redirect:'error'});
+  const source=await fetch(new URL(base+'index.html',env.SITE_URL),{
+    redirect:'error', cache:'no-store', headers:{'Cache-Control':'no-cache'},
+  });
   if(!source.ok) return json('游戏入口暂不可用',502);
   // Route standalone storage writes to this game’s private checkpoint.
   const bootstrap='<base href="'+base+'"><script>const privateStore=new Map();'+

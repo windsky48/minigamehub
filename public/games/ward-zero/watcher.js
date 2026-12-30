@@ -142,7 +142,9 @@ function drawCapture(t){
  const capturePhoto=capturePhotos[preferences.captureImage];
  if(preferences.realImage&&capturePhoto?.complete&&capturePhoto.naturalWidth){
   const ratio=capturePhoto.naturalWidth/capturePhoto.naturalHeight;
-  const fullWidth=matchMedia('(pointer: coarse)').matches?Math.max(w,h*ratio):w;
+  const fullWidth=preferences.captureImage===1
+   ?Math.min(w,h*ratio)*.8
+   :matchMedia('(pointer: coarse)').matches?Math.max(w,h*ratio):w;
   const width=fullWidth*zoom,height=width/ratio;
   ctx.drawImage(capturePhoto,(w-width)/2,(h-height)/2,width,height);
  }else{

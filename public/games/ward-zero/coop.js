@@ -85,7 +85,7 @@ function followCoopWatcher(dt){
 function updateCoopUI(){
  const active=Boolean(coopRoom);
  const lobby=state==='coop';
- coopButton.hidden=state!=='home'||Boolean(window.personalGame);
+ coopButton.hidden=state!=='home';
  coopPanel.hidden=!lobby&&!active;
  coopPanel.classList.toggle('in-game',!lobby);
  document.body.classList.toggle('coop-active',active&&!lobby);
