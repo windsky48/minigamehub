@@ -101,12 +101,18 @@ async function play(db, account, input, env, mainland){
    return result('钥匙位置无效',400);
   state={stage,pieces,taken:[],assembled:false,doors:[],watcher:input.watcher?point(input.watcher):null,complete:false,
    roster:active().map(row=>row.account)};
+  state.initialWatcher=state.watcher;
+  state.startedAt=now;
   for(const row of active())row.ready=false;
   await db.query('update ward_members set ready=false where code=$1',[code]);
   dirty=true;
  }
  function updateProgress(){
   if(!inRound||input.stage!==state.stage||!input.player||!state.roster.includes(account.sub))return;
+  if((input.revision??0)!==(state.revision??0))return;
+  const frozen=now<(state.freeze?.until??0);
+  if(frozen&&state.freeze.owner!==account.sub)return;
+  const prior=member.progress;
   const player=input.player,position=point(player);
   const [exitX,exitY]=exits[state.stage];
   member.progress={stage:state.stage,...position,angle:clamp(player.angle,-Math.PI,Math.PI),stamina:clamp(player.stamina,0,100),
@@ -114,6 +120,15 @@ async function play(db, account, input, env, mainland){
    mapDrops:Array.isArray(player.mapDrops)?player.mapDrops.filter(cell).slice(0,2):null,
    exhausted:player.exhausted===true,elapsed:clamp(player.elapsed,0,1e7),
    exit:Math.floor(position.x)===exitX&&Math.floor(position.y)===exitY,running:player.running===true,voiceNoise:player.voiceNoise===true};
+  const sameStage=prior?.stage===state.stage;
+  member.progress.timeItems=prior?.timeItems??[false,false];
+  member.progress.timeDrops=sameStage&&Array.isArray(prior.timeDrops)?prior.timeDrops:
+   (Array.isArray(player.timeDrops)?player.timeDrops.filter(p=>Array.isArray(p)&&[0,1].includes(p[0])&&cell(p.slice(1))).slice(0,2):[]);
+  if(!frozen)member.progress.timeDrops=member.progress.timeDrops.filter(([item,x,y])=>{
+   if(Math.floor(position.x)!==x||Math.floor(position.y)!==y)return true;
+   member.progress.timeItems[item]=true;return false;
+  });
+  if(frozen){dirty=true;return}
   const taken=Array.isArray(input.taken)?input.taken:[];
   const doors=Array.isArray(input.doors)?input.doors.filter(cell):[];
   state.taken=[...new Set([...state.taken,...taken.filter(i=>Number.isInteger(i)&&i>=0&&i<state.pieces.length)])];
@@ -123,7 +138,47 @@ async function play(db, account, input, env, mainland){
   dirty=true;
  }
  if(input.action==='sync')updateProgress();
- if(inRound&&dirty&&state.assembled&&state.roster.every(id=>members.some(row=>
+ if(inRound&&now>=(state.freeze?.until??0)&&dirty&&input.action==='sync'){
+  const entries=state.history??=[];
+  if(!entries.length||now-entries.at(-1).at>=450){
+   entries.push({at:now,taken:state.taken,assembled:state.assembled,doors:state.doors,watcher:state.watcher,
+    players:members.filter(row=>row.progress?.stage===state.stage).map(row=>[row.account,row.progress])});
+   while(entries.length>1&&entries[1].at<=now-6000)entries.shift();
+  }
+ }
+ if(input.action==='time-item'){
+  const item=input.item;
+  if(!inRound||input.stage!==state.stage||(input.revision??0)!==(state.revision??0)||
+   !state.roster.includes(account.sub)||now<(state.freeze?.until??0)||![0,1].includes(item)||
+   !member.progress?.timeItems?.[item])return result('此时无法使用时间道具',409);
+  member.progress.timeItems=member.progress.timeItems.map((held,index)=>index===item?false:held);
+  state.revision=(state.revision??0)+1;
+  state.effect={item,at:now};
+  if(item===0){
+   state.freeze={owner:account.sub,until:now+5000};
+   if(state.startedAt!==undefined)state.startedAt+=5000;
+   for(const entry of state.history??[])entry.at+=5000;
+  }
+  else{
+   const entries=state.history??[];
+   const target=now-6000;
+   const saved=state.startedAt!==undefined&&target<state.startedAt?null:
+    entries.findLast(entry=>entry.at<=target)??entries[0];
+   const start={x:3.5,y:3.5,angle:0,elapsed:0,stamina:100,exhausted:false,exit:false};
+   state.taken=saved?.taken??[];state.assembled=saved?.assembled??false;
+   state.doors=saved?.doors??[];state.watcher=saved?saved.watcher:state.initialWatcher??state.watcher;
+   state.history=[];
+   for(const row of members.filter(row=>state.roster.includes(row.account))){
+    const prior=row.progress;
+    const snapshot=saved?.players.find(([id])=>id===row.account)?.[1]??start;
+    row.progress={...prior,...snapshot,stage:state.stage,timeItems:prior?.timeItems??[false,false],
+     timeDrops:prior?.timeDrops,charge:prior?.charge,mapDrops:prior?.mapDrops,running:false,voiceNoise:false};
+    if(row!==member)await db.query('update ward_members set progress=$3 where code=$1 and account=$2',[code,row.account,row.progress]);
+   }
+  }
+  dirty=true;
+ }
+ if(inRound&&now>=(state.freeze?.until??0)&&input.action!=='time-item'&&dirty&&state.assembled&&state.roster.every(id=>members.some(row=>
   row.account===id&&row.progress?.stage===state.stage&&row.progress.exit&&online(row,now))))state.complete=true;
  if(input.action==='chat'){
   const message=typeof input.text==='string'?input.text.trim():'';
@@ -159,7 +214,8 @@ async function play(db, account, input, env, mainland){
   [code,account.sub,member.progress,member.seen_at,member.ready,member.active,member.mainland]);
  const credentials=input.action==='voice-token'&&voice.provider?
   await voiceCredentials(env,{provider:voice.provider,epoch:voice.epoch,code,account:account.sub}):undefined;
- return {code,host,state,player:member.progress,selfId:account.sub,
+ const {history,...shared}=state??{};
+ return {code,host,state:state?shared:null,player:member.progress,selfId:account.sub,serverNow:now,
   voice:{provider:voice.provider,epoch:voice.epoch},credentials,canStart:host&&input.action!=='start'&&canStart(),
   members:active().map(row=>({id:row.account,name:row.name,host:room.host===row.account,ready:row.ready&&online(row,now),
    online:online(row,now),canDrop:host&&row!==member&&now-new Date(row.seen_at).getTime()>=dropWindow})),
@@ -178,7 +234,7 @@ export async function onRequestPost(context){
   if(raw.length>32000)return json({error:'请求过大'},413);
   let input;
   try{input=JSON.parse(raw)}catch{return json({error:'请求格式无效'},400)}
-  if(!['create','join','start','sync','chat','ready','leave','drop','voice-token','voice-failed'].includes(input?.action))return json({error:'操作无效'},400);
+  if(!['create','join','start','sync','chat','ready','leave','drop','voice-token','voice-failed','time-item'].includes(input?.action))return json({error:'操作无效'},400);
   const response=await withDatabase(context.env,async db=>{
    await db.query('begin');
    try{

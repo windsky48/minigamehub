@@ -303,6 +303,7 @@ function nearbyDoor(){
  return null;
 }
 function openRoom(){
+ if(performance.now()<frozenUntil)return;
  if(state!=='play')return;
  const door=nearbyDoor();
  if(door){unlockDoor(...door);checkpoint();el('openRoom').hidden=true}
@@ -454,9 +455,9 @@ const timeIcons=timeNames.map((name,i)=>{
  });
  return image;
 });
-function resetTimeItems(coop){
+function resetTimeItems(){
  timeItems=[false,false];history=[];frozenUntil=0;timeFlash=null;
- const cells=coop?[]:routesFrom(3,3,true).cells.map(id=>({col:id%map[0].length,row:Math.floor(id/map[0].length)}))
+ const cells=routesFrom(3,3,true).cells.map(id=>({col:id%map[0].length,row:Math.floor(id/map[0].length)}))
   .filter(p=>map[p.row][p.col]==='.'&&Math.abs(p.col-3)+Math.abs(p.row-3)>5&&
    ![...pieces,...mapDrops].some(q=>q.col===p.col&&q.row===p.row));
  timeDrops=timeNames.flatMap((_,item)=>cells.length?[{...cells.splice(Math.floor(Math.random()*cells.length),1)[0],item}]:[]);
@@ -469,7 +470,8 @@ function recordTime(){
  while(history.length>1&&history[1].elapsed<=elapsed-6)history.shift();
 }
 function useTimeItem(item){
- if(coopRoom||!timeItems[item]||last<frozenUntil)return;
+ if(!timeItems[item]||performance.now()<frozenUntil)return;
+ if(coopRoom){void coopAction('time-item',{...syncPayload(),item});return}
  timeItems[item]=false;timeFlash={item,start:last};
  if(item===0)frozenUntil=last+5000;
  else if(history.length){
@@ -495,7 +497,7 @@ function enterStage(index,version=currentLayoutVersion,coop=false){
  const plan=!coop&&version===3?loopPlans[index]:originalPlan;
  const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
- indexDoors();spawnWatcher();resetPuzzle();mapDrops=spawnMapDrops();resetTimeItems(coop);
+ indexDoors();spawnWatcher();resetPuzzle();mapDrops=spawnMapDrops();resetTimeItems();
  buildTextures();indexWallMarks(plan);if(!coop)indexTutorialSigns();
  el('location').textContent=(stage+1)+'/'+levels.length+' · '+levels[stage].name;
 }
@@ -625,7 +627,11 @@ for(const b of el('pad').querySelectorAll('[data-key]')){
  b.onlostpointercapture=e=>fingers.delete(e.pointerId);
 }
 canvas.onpointerdown=e=>{if(state==='play'&&!look){look={id:e.pointerId,x:e.clientX};canvas.setPointerCapture(e.pointerId)}};
-canvas.onpointermove=e=>{if(look?.id===e.pointerId){angle+=(e.clientX-look.x)*.006*preferences.sensitivity;look.x=e.clientX}};
+canvas.onpointermove=e=>{if(look?.id===e.pointerId){
+ if(performance.now()>=frozenUntil||!coopRoom||coopRoom.state?.freeze?.owner===coopRoom.selfId)
+  angle+=(e.clientX-look.x)*.006*preferences.sensitivity;
+ look.x=e.clientX;
+}};
 canvas.onlostpointercapture=()=>look=null;
 const inventory=document.createElement('div');
 inventory.id='inventory';inventory.hidden=true;inventory.setAttribute('role','group');inventory.setAttribute('aria-label','道具栏');
@@ -727,7 +733,9 @@ function frame(t){
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  if(state==='play' && !window.personalGame?.paused){
   const frozen=t<frozenUntil;
-  if(!frozen){recordTime();animateDoors(dt);elapsed+=dt;}const pressed=k=>Number(keys.has(k)||[...fingers.values()].includes(k));
+  const canMove=!frozen||!coopRoom||coopRoom.state?.freeze?.owner===coopRoom.selfId;
+  if(!frozen){if(!coopRoom)recordTime();animateDoors(dt);elapsed+=dt;}
+  const pressed=k=>Number(canMove&&(keys.has(k)||[...fingers.values()].includes(k)));
   angle+=(pressed('arrowright')-pressed('arrowleft'))*dt*2*preferences.sensitivity;
   const f=Math.max(pressed('w'),pressed('arrowup'))-Math.max(pressed('s'),pressed('arrowdown')),s=pressed('d')-pressed('a');
   const sprinting=!exhausted&&(keys.has('shift')||touchRun);
@@ -741,7 +749,7 @@ function frame(t){
    if(canStand(x,y+vy/steps))y+=vy/steps;
   }
   const distance=Math.hypot(x-fromX,y-fromY);
-  updateStamina(distance,sprinting,dt);
+  if(canMove)updateStamina(distance,sprinting,dt);
   if(mapHeld&&!frozen){
    mapCharge=Math.max(0,mapCharge-dt);
    if(!mapCharge){mapHeld=false;updateInventory();checkpoint()}
@@ -749,7 +757,7 @@ function frame(t){
   el('clock').textContent=[Math.floor(elapsed/60),Math.floor(elapsed)%60].map(n=>String(n).padStart(2,'0')).join(':');
   if(!frozen){
    const index=timeDrops.findIndex(p=>p.col===Math.floor(x)&&p.row===Math.floor(y));
-   if(index>=0){timeItems[timeDrops.splice(index,1)[0].item]=true;updateInventory();checkpoint()}
+   if(index>=0&&!coopRoom){timeItems[timeDrops.splice(index,1)[0].item]=true;updateInventory();checkpoint()}
    updateMapPickup();updatePuzzle();
   }
   if(state==='play'){

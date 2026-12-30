@@ -109,7 +109,8 @@ function updateCoopUI(){
 }
 function syncPayload(){
  if(coopStage<0||coopRoom?.state?.complete)return {};
- return {stage:coopStage,player:{x,y,angle:Math.atan2(Math.sin(angle),Math.cos(angle)),stamina,
+ return {stage:coopStage,revision:coopRoom?.state?.revision??0,player:{x,y,angle:Math.atan2(Math.sin(angle),Math.cos(angle)),stamina,
+  timeDrops:timeDrops.map(p=>[p.item,p.col,p.row]),
   elapsed,exhausted,charge:mapCharge,mapDrops:mapDrops.map(({col,row})=>[col,row]),running:coopRunning&&state==='play',voiceNoise:state==='play'&&isCoopSpeaking()},
   taken:pieces.flatMap((piece,index)=>piece.taken?[index]:[]),assembled:hasKey,doors:opened,watcher:watcher&&{x:watcher.x,y:watcher.y}};
 }
@@ -143,6 +144,8 @@ function applyRoom(reply){
  }
  if(shared&&!shared.complete){
   const entering=coopStage!==shared.stage;
+  const effectChanged=(shared.revision??0)!==(previous?.state?.revision??0);
+  const rewound=!entering&&effectChanged&&shared.effect?.item===1;
   if(entering){
    coopStage=shared.stage;
    enterStage(shared.stage,currentLayoutVersion,true);
@@ -159,11 +162,28 @@ function applyRoom(reply){
     ?saved.mapDrops.map(([col,row])=>({col,row})):undefined);
    spawnWatcher(shared.watcher);
   }
+  frozenUntil=performance.now()+Math.max(0,(shared.freeze?.until??0)-reply.serverNow);
+  if(effectChanged&&shared.effect&&reply.serverNow-shared.effect.at<1500)timeFlash={item:shared.effect.item,start:performance.now()};
+  if(reply.player?.stage===shared.stage){
+   const saved=reply.player;
+   timeItems=saved.timeItems??timeItems;
+   if(Array.isArray(saved.timeDrops))timeDrops=saved.timeDrops.map(([item,col,row])=>({item,col,row}));
+   if(rewound){
+    ({x,y,angle,elapsed,stamina,exhausted}=saved);
+    joined=0;hasKey=shared.assembled;opened=[];
+    for(const door of doors.values())map[door.row][door.col]='D';
+    indexDoors();
+    pieces.forEach(piece=>{piece.taken=false});
+    spawnWatcher(shared.watcher);if(!shared.watcher)watcher=null;
+    if(state==='assemble'||state==='caught'||state==='capture')screen('play');
+   }
+   updateInventory();
+  }
   if(!reply.host){
    coopWatcherTarget=shared.watcher;
    if(entering||!watcher||!coopWatcherTarget)watcher=coopWatcherTarget&&{...coopWatcherTarget};
   }
-  for(const [col,row] of shared.doors)if(map[row]?.[col]==='D')unlockDoor(col,row,entering);
+  for(const [col,row] of shared.doors)if(map[row]?.[col]==='D')unlockDoor(col,row,entering||rewound);
   for(const index of shared.taken)pieces[index].taken=true;
   if(shared.assembled){
    hasKey=true;
