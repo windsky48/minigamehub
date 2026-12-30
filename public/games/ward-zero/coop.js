@@ -16,6 +16,7 @@ coopPanel.innerHTML=`
  </div>
  <p id="coop-status" role="status"></p>
  <ul id="coop-members" aria-label="房间成员" hidden></ul>
+ <fieldset id="coop-avatars" hidden><legend>选择角色</legend><div class="coop-avatar-grid"></div></fieldset>
  <div id="coop-ready-controls">
   <button id="coop-ready" type="button" hidden>准备</button>
   <button id="coop-start" type="button" hidden>开始探索</button>
@@ -31,6 +32,14 @@ coopPanel.innerHTML=`
   <p id="coop-chat-status" role="status"></p>
  </details>`;
 document.body.append(coopPanel);
+const avatarButtons=playerAppearances.map(({name},avatar)=>{
+ const button=document.createElement('button');
+ button.type='button';button.onclick=()=>void coopAction('avatar',{avatar});
+ const image=document.createElement('img');
+ image.src=playerArt[avatar].toDataURL();image.alt='';
+ button.append(image,name);el('coop-avatars').querySelector('.coop-avatar-grid').append(button);
+ return button;
+});
 const coopButton=document.createElement('button');
 coopButton.id='coop-mode';coopButton.type='button';coopButton.textContent='多人合作';
 el('selectStage').after(coopButton);
@@ -95,7 +104,13 @@ function updateCoopUI(){
  el('coop-code-display').value=coopRoom?.code??'';
  el('coop-ready-controls').hidden=!lobby||!active;
  const preparing=active&&(!coopRoom.state||coopRoom.state.complete&&coopRoom.state.stage<4);
- const ready=Boolean(coopRoom?.members?.find(member=>member.id===coopRoom.selfId)?.ready);
+ const self=coopRoom?.members?.find(member=>member.id===coopRoom.selfId);
+ const ready=Boolean(self?.ready);
+ el('coop-avatars').hidden=!lobby||!preparing;
+ avatarButtons.forEach((button,index)=>{
+  button.disabled=ready;
+  button.setAttribute('aria-pressed',String(index===(self?.avatar??0)));
+ });
  el('coop-ready').hidden=!lobby||!preparing;
  el('coop-ready').textContent=ready?'取消准备':'准备';
  el('coop-ready').setAttribute('aria-pressed',String(ready));
@@ -125,7 +140,7 @@ function applyRoom(reply){
   (shared?.complete?(shared.stage===4?' · 五关均已通过':' · 已通关，等待开启下一关'):reply.online<2?' · 等待队友':'');
  el('coop-members').replaceChildren(...(reply.members||[]).map(member=>{
   const row=document.createElement('li');
-  row.textContent=member.name+(member.host?'（房主）':'')+(member.id===reply.selfId?'（你）':'')+' · '+(!member.online?'离线':member.ready?'已准备':'在线');
+  row.textContent=member.name+(member.host?'（房主）':'')+(member.id===reply.selfId?'（你）':'')+' · '+(playerAppearances[member.avatar]?.name??playerAppearances[0].name)+' · '+(!member.online?'离线':member.ready?'已准备':'在线');
   if(member.canDrop){
    const button=document.createElement('button');button.type='button';button.textContent='移出';
    button.onclick=()=>void coopAction('drop',{memberId:member.id});row.append(' ',button);

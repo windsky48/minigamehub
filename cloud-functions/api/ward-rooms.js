@@ -39,7 +39,7 @@ async function play(db, account, input, env, mainland){
  if(typeof code!=='string'||!/^[0-9A-F]{8}$/.test(code))return result('请输入 8 位房间码',400);
  const room=(await db.query('select host,state,messages,voice from ward_rooms where code=$1 for update',[code])).rows[0];
  if(!room)return result('房间不存在',404);
- const members=(await db.query('select account,name,progress,seen_at,ready,active,mainland from ward_members where code=$1 order by account',[code])).rows;
+ const members=(await db.query('select account,name,progress,seen_at,ready,active,mainland,avatar from ward_members where code=$1 order by account',[code])).rows;
  let member=members.find(row=>row.account===account.sub);
  const host=room.host===account.sub;
  let state=room.state;
@@ -56,7 +56,7 @@ async function play(db, account, input, env, mainland){
   if(members.filter(row=>row.active).length>=capacity)return result('房间已满，最多 6 人',409);
  }
  if(!member){
-  member={account:account.sub,name,progress:null,ready:false,active:true};
+  member={account:account.sub,name,progress:null,ready:false,active:true,avatar:0};
   members.push(member);
   await db.query('insert into ward_members(code,account,name) values($1,$2,$3)',[code,account.sub,name]);
  }
@@ -75,6 +75,11 @@ async function play(db, account, input, env, mainland){
  const onlineMembers=()=>active().filter(row=>online(row,now));
  const canStart=()=>!inRound&&(!state||state.complete&&state.stage<4)&&active().length>=2&&
   active().every(row=>row.ready&&online(row,now));
+ if(input.action==='avatar'){
+  if(inRound||member.ready)return result('请取消准备后再更换角色',409);
+  if(!Number.isInteger(input.avatar)||input.avatar<0||input.avatar>4)return result('角色选项无效',400);
+  member.avatar=input.avatar;
+ }
  if(input.action==='ready'){
   if(inRound)return result('本关已开始',409);
   if(typeof input.ready!=='boolean')return result('准备状态无效',400);
@@ -210,16 +215,16 @@ async function play(db, account, input, env, mainland){
  if(dirty)await db.query('update ward_rooms set state=$2 where code=$1',[code,JSON.stringify(state)]);
  if(JSON.stringify(voice)!==JSON.stringify(originalVoice))
   await db.query('update ward_rooms set voice=$2 where code=$1',[code,JSON.stringify(voice)]);
- await db.query('update ward_members set progress=$3,seen_at=$4,ready=$5,active=$6,mainland=$7 where code=$1 and account=$2',
-  [code,account.sub,member.progress,member.seen_at,member.ready,member.active,member.mainland]);
+ await db.query('update ward_members set progress=$3,seen_at=$4,ready=$5,active=$6,mainland=$7,avatar=$8 where code=$1 and account=$2',
+  [code,account.sub,member.progress,member.seen_at,member.ready,member.active,member.mainland,member.avatar]);
  const credentials=input.action==='voice-token'&&voice.provider?
   await voiceCredentials(env,{provider:voice.provider,epoch:voice.epoch,code,account:account.sub}):undefined;
  const {history,...shared}=state??{};
  return {code,host,state:state?shared:null,player:member.progress,selfId:account.sub,serverNow:now,
   voice:{provider:voice.provider,epoch:voice.epoch},credentials,canStart:host&&input.action!=='start'&&canStart(),
-  members:active().map(row=>({id:row.account,name:row.name,host:room.host===row.account,ready:row.ready&&online(row,now),
+  members:active().map(row=>({id:row.account,name:row.name,avatar:row.avatar,host:room.host===row.account,ready:row.ready&&online(row,now),
    online:online(row,now),canDrop:host&&row!==member&&now-new Date(row.seen_at).getTime()>=dropWindow})),
-  partners:onlineMembers().filter(row=>row!==member&&row.progress?.stage===state?.stage&&row.progress).map(row=>({id:row.account,...row.progress})),
+  partners:onlineMembers().filter(row=>row!==member&&row.progress?.stage===state?.stage&&row.progress).map(row=>({id:row.account,...row.progress,name:row.name,avatar:row.avatar})),
   online:onlineMembers().length,
   messages:room.messages.map(({name,text,at})=>({name,text,at}))};
 }
@@ -234,7 +239,7 @@ export async function onRequestPost(context){
   if(raw.length>32000)return json({error:'请求过大'},413);
   let input;
   try{input=JSON.parse(raw)}catch{return json({error:'请求格式无效'},400)}
-  if(!['create','join','start','sync','chat','ready','leave','drop','voice-token','voice-failed','time-item'].includes(input?.action))return json({error:'操作无效'},400);
+  if(!['create','join','start','sync','chat','ready','leave','drop','voice-token','voice-failed','time-item','avatar'].includes(input?.action))return json({error:'操作无效'},400);
   const response=await withDatabase(context.env,async db=>{
    await db.query('begin');
    try{

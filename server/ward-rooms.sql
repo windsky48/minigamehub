@@ -22,3 +22,4 @@ alter table ward_rooms add column if not exists voice jsonb not null default '{}
 alter table ward_members add column if not exists ready boolean not null default false;
 alter table ward_members add column if not exists active boolean not null default true;
 alter table ward_members add column if not exists mainland boolean not null default false;
+alter table ward_members add column if not exists avatar integer not null default 0 check (avatar between 0 and 4);

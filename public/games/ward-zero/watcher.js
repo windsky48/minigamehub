@@ -107,6 +107,46 @@ watcherArt.width=48;watcherArt.height=80;
  g.fillStyle='#201f1b';g.fillRect(17,11,13,4);g.fillRect(22,19,5,2);
  g.fillStyle='#ffae71';g.fillRect(19,12,2,1);g.fillRect(26,12,2,1);
 }
+const playerAppearances=[
+ {name:'值班医护',coat:'#dae5da',trim:'#54a693',gear:'medical'},
+ {name:'维修工',coat:'#bd7948',trim:'#f4c775',gear:'repair'},
+ {name:'矿工',coat:'#6e695c',trim:'#e1ac42',gear:'mining'},
+ {name:'调查员',coat:'#576b83',trim:'#c2a7d7',gear:'camera'},
+ {name:'安保员',coat:'#425850',trim:'#9aa96e',gear:'security'}
+];
+const playerArt=playerAppearances.map(({coat,trim,gear})=>{
+ const image=document.createElement('canvas');image.width=48;image.height=80;
+ const g=image.getContext('2d');
+ const block=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+ block('#171d20',12,49,11,26);block('#242b2b',25,49,11,26);
+ block('#121716',9,73,14,5);block('#121716',25,73,14,5);
+ block('#252a24',8,24,32,33);
+ block(coat,11,23,26,34);block(coat,5,28,8,23);block(coat,35,28,8,23);
+ block('#916448',6,49,6,6);block('#916448',36,49,6,6);
+ block('#a27658',17,9,14,14);block('#d6ae82',19,10,12,10);
+ block('#24211f',16,6,16,7);block('#373027',16,12,3,6);
+ block('#38322c',22,14,2,2);block('#38322c',28,14,2,2);
+ block(trim,13,24,22,4);
+ switch(gear){
+  case 'medical':
+   block('#e5eee4',16,4,16,7);block('#d2ece4',18,16,13,4);
+   block('#a34846',27,31,6,2);block('#a34846',29,29,2,6);break;
+  case 'repair':
+   block('#d5aa65',15,5,18,6);block('#d5aa65',24,10,12,2);
+   block('#49382d',13,36,22,6);block(trim,14,37,4,4);block('#b1b8ad',36,44,4,15);break;
+  case 'mining':
+   block(trim,15,4,18,8);block('#ffeaa2',21,6,7,5);
+   block(trim,14,30,4,20);block(trim,30,30,4,20);block('#aca99a',7,33,3,10);break;
+  case 'camera':
+   block('#392f45',14,5,19,6);block('#a38ab9',16,26,3,18);
+   block('#252832',17,40,15,10);block('#a3ccdb',22,42,6,6);break;
+  case 'security':
+   block('#344338',15,4,18,8);block(trim,22,6,5,3);
+   block('#293b34',15,29,18,20);block(trim,26,31,4,5);
+   block('#262c27',35,25,6,14);block('#262c27',38,21,2,5);break;
+ }
+ return image;
+});
 function drawWatcher(dx,dy,plane,t){
  const actors=[{position:watcher,color:'#ffae71'},...(coopRoom?.partners||[]).map(position=>({position,color:'#87e6d0'}))]
   .filter(actor=>actor.position)
@@ -119,10 +159,12 @@ function drawActor(position,color,dx,dy,plane,t){
  const w=canvas.width,h=canvas.height,height=h*.68/depth,width=height*.6;
  const left=w*.5*(1+(ry*dx-rx*dy)/(depth*plane))-width/2;
  const top=h*.5+h*.36/depth-height+Math.sin(t*.009)*height*.012;
+ const teammate=color==='#87e6d0';
+ const art=teammate?(playerArt[position.avatar]??playerArt[0]):watcherArt;
  for(let i=Math.max(0,Math.ceil(left));i<w&&i<left+width;i++){
-  if(depth<wallDepth[i])ctx.drawImage(watcherArt,Math.floor((i-left)*48/width),0,1,80,i,top,1,height);
+  if(depth<wallDepth[i])ctx.drawImage(art,Math.floor((i-left)*art.width/width),0,1,art.height,i,top,1,height);
  }
- if(color==='#87e6d0'&&depth<wallDepth[Math.floor(left+width/2)]){
+ if(teammate&&depth<wallDepth[Math.floor(left+width/2)]){
   ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(position.name||'队友',left+width/2,top-6);
  }
 }

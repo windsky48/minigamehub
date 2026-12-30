@@ -20,6 +20,11 @@
 #coop-room-code label{white-space:nowrap}
 #coop-panel button:focus-visible,#coop-panel input:focus-visible{outline:2px solid #edbe88;outline-offset:2px}
 #coop-ready-controls{display:flex;gap:8px;margin-top:10px}
+#coop-avatars{margin:12px 0;padding:9px;border:1px solid #434b40;min-width:0}
+.coop-avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:6px}
+#coop-panel .coop-avatar-grid button{display:grid;justify-items:center;gap:4px;padding:5px 2px;font-size:12px}
+.coop-avatar-grid img{height:56px;width:auto;image-rendering:pixelated}
+#coop-panel .coop-avatar-grid button[aria-pressed=true]{border-color:#dca76c;background:#383023;color:#ffe6b7;opacity:1}
 #coop-panel:not(.in-game) #coop-voice,#coop-panel:not(.in-game) #coop-chat{margin-top:16px;padding:10px 0;border-top:1px solid #434b40}
 @media(max-width:580px){#coop-entry{grid-template-columns:1fr;gap:24px}.coop-card{padding:16px}}
 #coop-panel.in-game{top:calc(5dvh + 44px);left:auto;right:5vw;width:min(280px,46vw);max-height:33dvh;padding:5px 8px}
