@@ -27,7 +27,7 @@ function persist(){
 function checkpoint(save=true){
  if(coopRoom){nextCheckpoint=elapsed+10;return}
  archive.current=stage;
- archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge,mapDrops:mapDrops.slice()};
+ archive.slots[stage]= {layoutVersion,watcher:watcher?{x:watcher.x,y:watcher.y}:null,x,y,angle,elapsed,stamina,exhausted,opened:opened.slice(),pieces:pieces.map(p=>({...p})),joined,hasKey,mapCharge,mapDrops:mapDrops.slice(),timeItems:timeItems.slice(),timeDrops:timeDrops.slice()};
  nextCheckpoint=elapsed+10;
  if(save)persist();
 }
@@ -36,7 +36,7 @@ function finishStage(){
  delete archive.slots[stage];
  archive.current=Math.min(stage+1,levels.length-1);
  archive.carryTime=stage<levels.length-1?elapsed:0;
- archive.carryItem=stage<levels.length-1?{stage:stage+1,charge:mapCharge}:null;
+ archive.carryItem=stage<levels.length-1?{stage:stage+1,charge:mapCharge,timeItems:timeItems.slice()}:null;
  persist();
 }
 function launch(index){
@@ -49,9 +49,12 @@ function launch(index){
   x=slot.x;y=slot.y;angle=slot.angle;elapsed=slot.elapsed;stamina=slot.stamina;
   exhausted=slot.exhausted;pieces=slot.pieces.map(p=>({...p}));joined=slot.joined;hasKey=slot.hasKey;spawnWatcher(slot.watcher);
   restoreMapDrops(slot.mapDrops);
+  if(Array.isArray(slot.timeItems))timeItems=timeNames.map((_,i)=>slot.timeItems[i]===true);
+  if(Array.isArray(slot.timeDrops))timeDrops=slot.timeDrops.filter(p=>[0,1].includes(p?.item)&&map[p.row]?.[p.col]==='.' );
  }
  if(archive.carryItem?.stage===index){
   if(archive.carryItem.charge!==null)mapCharge=restoredCharge(archive.carryItem.charge);
+  if(Array.isArray(archive.carryItem.timeItems))timeItems=timeItems.map((held,i)=>held||archive.carryItem.timeItems[i]===true);
   delete archive.carryItem;
  }
  checkpoint();screen('play');

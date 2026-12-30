@@ -438,6 +438,53 @@ function updateMapPickup(){
  updateInventory();checkpoint();
 }
 let threat=0,heartPressure=0,stepPulse=0,watcherStride=0;
+const timeNames=['The World','Mandom'];
+let timeItems=[],timeDrops=[],history=[],frozenUntil=0,timeFlash;
+const timeArt=['the-world.png','mandom.png'].map(src=>{const img=new Image();img.src=src;return img});
+const timeIcons=timeNames.map((name,i)=>{
+ const image=document.createElement('canvas');image.width=image.height=64;
+ const g=image.getContext('2d');
+ g.fillStyle=i?'#c26d9c':'#dfb644';g.fillRect(9,9,46,46);
+ g.fillStyle='#181713';g.font='bold 30px serif';g.textAlign='center';g.fillText(i?'M':'W',32,43);
+ const art=timeArt[i];
+ art.addEventListener('load',()=>{
+  const scale=Math.min(64/art.naturalWidth,64/art.naturalHeight);
+  const width=art.naturalWidth*scale,height=art.naturalHeight*scale;
+  g.clearRect(0,0,64,64);g.drawImage(art,(64-width)/2,(64-height)/2,width,height);
+ });
+ return image;
+});
+function resetTimeItems(coop){
+ timeItems=[false,false];history=[];frozenUntil=0;timeFlash=null;
+ const cells=coop?[]:routesFrom(3,3,true).cells.map(id=>({col:id%map[0].length,row:Math.floor(id/map[0].length)}))
+  .filter(p=>map[p.row][p.col]==='.'&&Math.abs(p.col-3)+Math.abs(p.row-3)>5&&
+   ![...pieces,...mapDrops].some(q=>q.col===p.col&&q.row===p.row));
+ timeDrops=timeNames.flatMap((_,item)=>cells.length?[{...cells.splice(Math.floor(Math.random()*cells.length),1)[0],item}]:[]);
+}
+function recordTime(){
+ if(history.length&&elapsed-history.at(-1).elapsed<.1)return;
+ history.push({x,y,angle,elapsed,stamina,exhausted,joined,hasKey,
+  watcher:watcher&&{x:watcher.x,y:watcher.y},pieces:pieces.map(p=>({...p})),
+  doors:[...doors.values()].map(door=>({...door, tile:map[door.row][door.col]})),opened:opened.slice()});
+ while(history.length>1&&history[1].elapsed<=elapsed-6)history.shift();
+}
+function useTimeItem(item){
+ if(coopRoom||!timeItems[item]||last<frozenUntil)return;
+ timeItems[item]=false;timeFlash={item,start:last};
+ if(item===0)frozenUntil=last+5000;
+ else if(history.length){
+  const saved=history.findLast(p=>p.elapsed<=elapsed-6)??history[0];
+  ({x,y,angle,elapsed,stamina,exhausted,joined,hasKey}=saved);
+  pieces=saved.pieces.map(p=>({...p}));opened=saved.opened.slice();
+  for(const {tile,...door} of saved.doors){
+   Object.assign(doors.get(door.row*map[0].length+door.col),door);
+   map[door.row][door.col]=tile;
+  }
+  spawnWatcher(saved.watcher);if(!saved.watcher)watcher=null;
+  history=history.filter(p=>p.elapsed<=elapsed);
+ }
+ updateInventory();checkpoint();
+}
 function enterStage(index,version=currentLayoutVersion,coop=false){
  layoutVersion=version;
  mapCharge=null;mapHeld=false;
@@ -448,7 +495,7 @@ function enterStage(index,version=currentLayoutVersion,coop=false){
  const plan=!coop&&version===3?loopPlans[index]:originalPlan;
  const floor=buildFloor(plan,originalPlan);map=floor.tiles;rooms=floor.rooms;
  x=3.5;y=3.5;angle=solid(4.5,3.5)?Math.PI/2:0;
- indexDoors();spawnWatcher();resetPuzzle();mapDrops=spawnMapDrops();
+ indexDoors();spawnWatcher();resetPuzzle();mapDrops=spawnMapDrops();resetTimeItems(coop);
  buildTextures();indexWallMarks(plan);if(!coop)indexTutorialSigns();
  el('location').textContent=(stage+1)+'/'+levels.length+' · '+levels[stage].name;
 }
@@ -487,6 +534,7 @@ function render(t){
  }
  for(const piece of pieces)drawPickup(piece,keyIcons[pieces.length===1?0:1],dx,dy,plane,t);
  for(const drop of mapDrops)drawPickup(drop,mapIcon,dx,dy,plane,t);
+ for(const drop of timeDrops)drawPickup(drop,timeIcons[drop.item],dx,dy,plane,t);
  drawWatcher(dx,dy,plane,t);
  const beam=ctx.createRadialGradient(w*.51,h*.52,0,w*.51,h*.52,Math.max(w*.59,h*.65));
  beam.addColorStop(0,'rgba(198,176,125,.07)');beam.addColorStop(.46,'rgba(2,5,4,.12)');beam.addColorStop(1,'rgba(1,3,2,.89)');
@@ -594,6 +642,7 @@ const slots=Array.from({length:4},(_,index)=>{
 document.body.append(inventory);
 function selectItem(slot){
  if(state!=='play')return;
+ if(slot===2||slot===3){useTimeItem(slot-2);return}
  const wasHeld=mapHeld;
  mapHeld=slot===1&&mapCharge>0&&!mapHeld;
  if(wasHeld&&!mapHeld)checkpoint();
@@ -601,6 +650,7 @@ function selectItem(slot){
 }
 function updateInventory(){
  inventory.hidden=state!=='play';
+ timeItems.forEach((held,i)=>{slots[i+1].disabled=!held;slots[i+1].textContent=String(i+2);slots[i+1].style.backgroundImage=held?'url('+timeArt[i].src+')':'';slots[i+1].style.backgroundSize='contain';slots[i+1].style.backgroundRepeat='no-repeat';slots[i+1].style.backgroundPosition='center';slots[i+1].title=held?timeNames[i]:'';slots[i+1].setAttribute('aria-label',held?timeNames[i]+'，快捷键 '+(i+2):'空道具栏 '+(i+2))});
  slots[0].setAttribute('aria-pressed',String(mapHeld));
  slots[0].disabled=mapCharge<=0;
  slots[0].textContent=mapCharge===null?'1':mapCharge===0?'1 · 地图无电':'1 · 地图';
@@ -676,7 +726,8 @@ function frame(t){
  const width=Math.min(720,innerWidth),height=Math.max(1,Math.round(width*innerHeight/innerWidth));
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
  if(state==='play' && !window.personalGame?.paused){
-  animateDoors(dt);elapsed+=dt;const pressed=k=>Number(keys.has(k)||[...fingers.values()].includes(k));
+  const frozen=t<frozenUntil;
+  if(!frozen){recordTime();animateDoors(dt);elapsed+=dt;}const pressed=k=>Number(keys.has(k)||[...fingers.values()].includes(k));
   angle+=(pressed('arrowright')-pressed('arrowleft'))*dt*2*preferences.sensitivity;
   const f=Math.max(pressed('w'),pressed('arrowup'))-Math.max(pressed('s'),pressed('arrowdown')),s=pressed('d')-pressed('a');
   const sprinting=!exhausted&&(keys.has('shift')||touchRun);
@@ -691,18 +742,21 @@ function frame(t){
   }
   const distance=Math.hypot(x-fromX,y-fromY);
   updateStamina(distance,sprinting,dt);
-  if(mapHeld){
+  if(mapHeld&&!frozen){
    mapCharge=Math.max(0,mapCharge-dt);
    if(!mapCharge){mapHeld=false;updateInventory();checkpoint()}
   }
   el('clock').textContent=[Math.floor(elapsed/60),Math.floor(elapsed)%60].map(n=>String(n).padStart(2,'0')).join(':');
-  updateMapPickup();updatePuzzle();
+  if(!frozen){
+   const index=timeDrops.findIndex(p=>p.col===Math.floor(x)&&p.row===Math.floor(y));
+   if(index>=0){timeItems[timeDrops.splice(index,1)[0].item]=true;updateInventory();checkpoint()}
+   updateMapPickup();updatePuzzle();
+  }
   if(state==='play'){
    const running=sprinting&&distance>0;
    coopRunning=running;
    const before=watcher&&[watcher.x,watcher.y];
-   if(!coopRoom||coopRoom.host)moveWatcher(dt,running);
-   else followCoopWatcher(dt);
+   if(!frozen){if(!coopRoom||coopRoom.host)moveWatcher(dt,running);else followCoopWatcher(dt);}
    if(state==='play'){
     updateThreat(dt,running,before&&watcher?Math.hypot(watcher.x-before[0],watcher.y-before[1]):0);
     mazeAudio.update(distance,preferences.panting?Math.max(threat,exhausted?1:0):0,heartPressure,preferences.heartbeat);
@@ -711,6 +765,16 @@ function frame(t){
   if(state==='play'&&elapsed>=nextCheckpoint)checkpoint();
  }
  if(state==='capture')drawCapture(t);else render(t);
+ if(state==='play'&&timeFlash&&t-timeFlash.start<1400){
+  const size=Math.min(canvas.width,canvas.height)*.45;
+  ctx.save();ctx.globalAlpha=Math.min(1,(1400-t+timeFlash.start)/1000);
+  const art=timeArt[timeFlash.item];
+  const image=art.complete&&art.naturalWidth?art:timeIcons[timeFlash.item];
+  const scale=size/Math.max(image.width,image.height);
+  const width=image.width*scale,height=image.height*scale;
+  ctx.drawImage(image,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+  ctx.restore();
+ }
  updateElectronicMap();updateRadar?.();requestAnimationFrame(frame);
 }
 
