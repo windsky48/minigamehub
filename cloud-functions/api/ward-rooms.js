@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { json, read } from '../../server/account.mjs';
+import { isAdmin, json, read } from '../../server/account.mjs';
 import { withDatabase } from '../../server/database.mjs';
 import { availableVoiceProviders, voiceCredentials } from '../../server/ward-voice.mjs';
 
@@ -23,13 +23,17 @@ async function play(db, account, input, env, mainland){
  const name=String(account.name || '玩家').slice(0,48);
  let code=input.code;
  if(input.action==='create'){
+  const custom=input.customCode;
+  if(custom!==undefined&&!isAdmin(env,account.sub))return result('仅管理员可指定房间码',403);
+  if(custom!==undefined&&(typeof custom!=='string'||!/^[0-9a-f]{8}$/i.test(custom.trim())))return result('请输入 8 位十六进制房间码',400);
   await db.query('select pg_advisory_xact_lock(hashtext($1))',[account.sub]);
   const quota=await db.query("select count(*) filter (where created_at>now()-interval '1 hour') as recent,count(*) as total from ward_rooms where host=$1",[account.sub]);
   if(+quota.rows[0].recent>=10||+quota.rows[0].total>=100)return result('已达到创建房间上限',429);
   let created;
   do{
-   code=randomBytes(4).toString('hex').toUpperCase();
+   code=custom===undefined?randomBytes(4).toString('hex').toUpperCase():custom.trim().toUpperCase();
    created=await db.query('insert into ward_rooms(code,host) values($1,$2) on conflict do nothing returning code',[code,account.sub]);
+   if(custom!==undefined&&!created.rowCount)return result('该房间码已被使用',409);
   }while(!created.rowCount);
  }
  if(typeof code!=='string'||!/^[0-9A-F]{8}$/.test(code))return result('请输入 8 位房间码',400);

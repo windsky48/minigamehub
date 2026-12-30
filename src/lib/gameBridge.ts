@@ -34,6 +34,13 @@ export function connectGame(frame: HTMLIFrameElement, game: string, report: (mes
   function receive(event:MessageEvent){
     if(event.source!==frame.contentWindow || event.origin!==expectedOrigin || !event.data) return;
     const port=event.ports[0], {action,data}=event.data;
+    if(port&&game==='ward-zero'&&event.data.type==='ward-room'&&action==='permissions'){
+      void fetch('/api/auth/me',{cache:'no-store',signal:AbortSignal.timeout(7000)})
+        .then(async response=>port.postMessage({admin:response.ok&&(await response.json())?.admin===true}))
+        .catch(()=>port.postMessage({admin:false}))
+        .finally(()=>port.close());
+      return;
+    }
     if(port && game==='ward-zero' && event.data?.type==='ward-room'){
       void fetch('/api/ward-rooms',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify(data),signal:AbortSignal.timeout(7000)})

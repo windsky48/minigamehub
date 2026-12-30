@@ -3,7 +3,25 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090c0b;color:#e7e4d6;font:15px system-ui,sans-serif;overflow:hidden}canvas{width:100vw;height:100dvh;display:block;touch-action:none;image-rendering:pixelated}header,footer{position:absolute;left:5vw;right:5vw;display:flex;justify-content:space-between;align-items:center;font:12px monospace;letter-spacing:.1em}header{top:5vh}footer{bottom:5vh;color:#b8b9ab;pointer-events:none}b{color:#f48363}button{font:inherit;color:inherit;background:#181d19;border:1px solid #777c6e;padding:11px 17px;cursor:pointer;touch-action:manipulation}#panel{position:absolute;left:8vw;top:47%;transform:translateY(-50%);text-shadow:0 2px 15px black}small{font:13px monospace;letter-spacing:.24em;color:#e48c70}h1{font:900 clamp(50px,9vw,116px)/1.1 serif;letter-spacing:.03em;margin:14px 0}p{line-height:1.8;color:#dadacc;max-width:32em;padding-right:20px}#go{background:#cf7056;color:#110f0c;border:0;font-weight:bold;margin-top:10px;padding:14px 32px}#pad{position:absolute;bottom:5vh;left:5vw;display:grid;grid-template-columns:repeat(3,48px);gap:4px}#pad button{height:46px;padding:0;background:#161c19bc;touch-action:none;user-select:none}#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}[hidden]{display:none!important}body.menu:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060908d9,transparent 86%);pointer-events:none}header,footer,#panel,#pad{z-index:1}@media(pointer:coarse){footer{justify-content:flex-end}}
 #goal{position:absolute;left:5vw;top:calc(5vh + 45px);color:#ffe0a0;background:#10130ecc;padding:6px 10px;pointer-events:none}#parts{display:flex;gap:6px}#parts button:disabled{opacity:.36}#openRoom{position:absolute;right:5vw;bottom:20vh;z-index:2;background:#463d28;color:#ffe0a0}#energy{position:absolute;left:5vw;top:calc(5vh + 88px);font:13px monospace;color:#e8dfbc;background:#10130ecc;padding:5px 9px;pointer-events:none}#energy progress{width:88px;height:9px;accent-color:#ceab64}#run{grid-column:3;grid-row:1}#run[aria-pressed=true]{color:#ffdd84;border-color:#ffdd84}#panel{max-height:82dvh;overflow:auto;max-width:86vw}#stageList{display:grid;gap:4px}#stageList button{text-align:left}button:disabled{opacity:.45}#storageNote{font:12px monospace;color:#c9bc96}@media(max-height:540px){#panel h1{font-size:38px}#stageList{grid-template-columns:1fr 1fr}}body.capturing header,body.capturing footer,body.capturing::after{display:none}#pad{--key:clamp(54px,15vmin,72px);grid-template-columns:repeat(3,var(--key));gap:6px}#pad button{height:var(--key);font-size:18px}#openRoom{min-height:54px}#options{margin:10px 0;background:#151b17;padding:8px 12px;width:min(340px,80vw)}#options summary{cursor:pointer}#options label{display:grid;grid-template-columns:5em 1fr 3em;align-items:center;gap:6px;padding:6px 0}#options input{width:100%;accent-color:#daa56d}#options .photoOption{display:flex;align-items:center;gap:10px}#options .photoOption input{width:20px;height:20px}
-#coop-panel{position:absolute;z-index:4;top:16dvh;left:8vw;width:min(420px,84vw);max-height:74dvh;overflow:auto;padding:12px;background:#121a16ed;border:1px solid #68796b}
+#coop-panel{position:absolute;z-index:4;top:12dvh;left:50%;transform:translateX(-50%);width:min(760px,92vw);max-height:80dvh;overflow:auto;padding:clamp(16px,4vw,36px);background:#121715f5;border:1px solid #52594d;border-radius:14px}
+#coop-panel.in-game{transform:none;border-radius:8px}
+.coop-heading{display:flex;gap:16px;justify-content:space-between;align-items:center;margin-bottom:22px}
+.coop-heading h2{font:700 clamp(26px,5vw,42px)/1.1 system-ui;margin:0;color:#f3ead7}
+#coop-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.coop-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:20px;background:#1b211c;border:1px solid #434b40;border-radius:10px}
+.coop-card h3{margin:0 0 4px;font-size:20px}
+.coop-card p{margin:0;padding:0;color:#c1c6b7;font-size:14px}
+.coop-card label{font-size:13px;color:#dad4c1}
+#coop-panel .coop-card button{margin-top:auto;min-height:44px;border-radius:6px}
+#coop-panel #coop-create{background:#dca76c;color:#17130e;border-color:#dca76c;font-weight:bold}
+#coop-panel #coop-code,#coop-panel #coop-code-display{padding:10px;border-radius:5px;font:16px monospace;letter-spacing:.12em}
+#coop-panel #coop-join-error{color:#ffbb9e;min-height:1.4em}
+#coop-room-code{display:flex;align-items:center;gap:10px;max-width:340px}
+#coop-room-code label{white-space:nowrap}
+#coop-panel button:focus-visible,#coop-panel input:focus-visible{outline:2px solid #edbe88;outline-offset:2px}
+#coop-ready-controls{display:flex;gap:8px;margin-top:10px}
+#coop-panel:not(.in-game) #coop-voice,#coop-panel:not(.in-game) #coop-chat{margin-top:16px;padding:10px 0;border-top:1px solid #434b40}
+@media(max-width:580px){#coop-entry{grid-template-columns:1fr;gap:24px}.coop-card{padding:16px}}
 #coop-panel.in-game{top:calc(5dvh + 44px);left:auto;right:5vw;width:min(280px,46vw);max-height:33dvh;padding:5px 8px}
 #coop-panel.in-game #coop-status{font-size:11px;margin:2px 0}
 .coop-input-row{display:flex;gap:4px;margin-top:4px}

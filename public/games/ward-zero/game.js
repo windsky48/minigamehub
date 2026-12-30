@@ -143,17 +143,20 @@ function indexWallMarks(plan){
   const tile=document.createElement('canvas');tile.width=tile.height=128;
   const g=tile.getContext('2d');
   g.drawImage(textures[[0,2,3][(mx*11+my*7+Number(dy!==0))%3]],0,0);
-  const symbols=['△','○','◇','×'];
-  number++;
+  const turn=links.find(([lx,ly])=>dx*lx+dy*ly===0);
+  if(!turn)continue;
+  const arrow=dx*turn[1]-dy*turn[0]>0?'→':'←';
+  let letters='';
+  for(let id=++number;id>0;id=Math.floor((id-1)/26))letters=String.fromCharCode(65+(id-1)%26)+letters;
   g.font='bold 24px monospace';g.textAlign='center';g.fillStyle=number%2?'#f3c88b':'#d5ece0';
-  g.fillText(symbols[number%symbols.length]+' '+number,64,62);
+  g.fillText(arrow+' '+letters,64,62);
   wallMarks.set(wallFaceKey(mx,my,dx,dy),tile);
  }
 }
 const tutorialSigns=[
  ['搜查房间','找到黄铜钥匙','绿灯下是出口'],
  ['靠近房门','按 E 或点「开门」'],
- ['记住墙上的符号','绕回来就能认路'],
+ ['记住箭头和字母','绕回来就能认路'],
  ['心跳喘息越急，它越近','短弧指向脚步声','奔跑会暴露位置'],
  ['拾取电子地图后按 1','也可点第 1 格','累计点亮 10 秒']
 ];

@@ -7,14 +7,19 @@ coopPanel.id='coop-panel';
 coopPanel.hidden=true;
 coopPanel.innerHTML=`
  <div class="coop-controls">
-  <button id="coop-create" type="button">创建房间</button>
-  <div id="coop-join" class="coop-input-row"><input id="coop-code" maxlength="8" aria-label="房间码" placeholder="8 位房间码" autocomplete="off"><button id="coop-join-button" type="button">加入或继续</button></div>
-  <button id="coop-ready" type="button" hidden>准备</button>
-  <button id="coop-start" type="button" hidden>开始探索</button>
-  <button id="coop-leave" type="button">返回</button>
+  <div class="coop-heading"><h2>多人合作</h2><button id="coop-leave" type="button">返回</button></div>
+  <div id="coop-entry">
+   <section class="coop-card"><h3>创建房间</h3><p>创建后会生成房间码，可以发给队友。</p><label id="coop-custom" hidden>自定义房间码（选填）<input id="coop-custom-code" maxlength="8" placeholder="8 位数字或 A–F" autocomplete="off"></label><button id="coop-create" type="button">创建房间</button></section>
+   <section class="coop-card"><h3>加入房间</h3><label for="coop-code">8 位房间码</label><input id="coop-code" maxlength="8" placeholder="AB12CD34" autocomplete="off" spellcheck="false" aria-describedby="coop-join-error"><p id="coop-join-error" role="status"></p><button id="coop-join-button" type="button" disabled>加入房间</button></section>
+  </div>
+  <div id="coop-room-code" hidden><label for="coop-code-display">房间码</label><input id="coop-code-display" readonly><button id="coop-copy" type="button">复制</button></div>
  </div>
  <p id="coop-status" role="status"></p>
  <ul id="coop-members" aria-label="房间成员" hidden></ul>
+ <div id="coop-ready-controls">
+  <button id="coop-ready" type="button" hidden>准备</button>
+  <button id="coop-start" type="button" hidden>开始探索</button>
+ </div>
  <div id="coop-voice" hidden>
   <button id="coop-mic" type="button" aria-pressed="false">开启麦克风</button>
   <span id="coop-voice-status" role="status"></span>
@@ -59,14 +64,15 @@ el('coop-mic').onclick=async()=>{
  finally{mic.disabled=false}
 };
 
-function roomRequest(data){
+function roomRequest(data,action){
+ if(parent===window&&action==='permissions')return fetch('/api/auth/me',{cache:'no-store'}).then(response=>response.json());
  if(parent===window)return fetch('/api/ward-rooms',{method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify(data),signal:AbortSignal.timeout(7000)}).then(response=>response.json());
  return new Promise((resolve,reject)=>{
   const channel=new MessageChannel();
   const timeout=setTimeout(()=>{channel.port1.close();reject(Error('房间连接超时'))},8000);
   channel.port1.onmessage=({data:reply})=>{clearTimeout(timeout);channel.port1.close();resolve(reply)};
-  parent.postMessage({type:'ward-room',data},new URL(document.referrer||location.href).origin,[channel.port2]);
+  parent.postMessage({type:'ward-room',action,data},new URL(document.referrer||location.href).origin,[channel.port2]);
  });
 }
 function followCoopWatcher(dt){
@@ -84,8 +90,10 @@ function updateCoopUI(){
  coopPanel.classList.toggle('in-game',!lobby);
  document.body.classList.toggle('coop-active',active&&!lobby);
  coopPanel.querySelector('.coop-controls').hidden=!lobby;
- el('coop-create').hidden=active;
- el('coop-join').hidden=active;
+ el('coop-entry').hidden=active;
+ el('coop-room-code').hidden=!active;
+ el('coop-code-display').value=coopRoom?.code??'';
+ el('coop-ready-controls').hidden=!lobby||!active;
  const preparing=active&&(!coopRoom.state||coopRoom.state.complete&&coopRoom.state.stage<4);
  const ready=Boolean(coopRoom?.members?.find(member=>member.id===coopRoom.selfId)?.ready);
  el('coop-ready').hidden=!lobby||!preparing;
@@ -179,7 +187,7 @@ async function coopAction(action,data={}){
   applyRoom(reply);
   return true;
  }catch(error){
-  el(action==='chat'?'coop-chat-status':'coop-status').textContent=error.message;
+  el(action==='chat'?'coop-chat-status':action==='join'?'coop-join-error':'coop-status').textContent=error.message;
   return false;
  }finally{
   coopBusy=false;
@@ -188,12 +196,40 @@ async function coopAction(action,data={}){
   pending?.();
  }
 }
-coopButton.onclick=()=>{el('coop-status').textContent='登录游戏站账号后可创建或加入房间';screen('coop')};
-el('coop-create').onclick=()=>void coopAction('create');
+coopButton.onclick=()=>{
+ el('coop-status').textContent='登录游戏站账号后可创建或加入房间';screen('coop');
+ void roomRequest(null,'permissions').then(reply=>{el('coop-custom').hidden=reply?.admin!==true}).catch(()=>{el('coop-custom').hidden=true});
+};
+el('coop-create').onclick=()=>{
+ const customCode=el('coop-custom').hidden?'':el('coop-custom-code').value.trim();
+ if(customCode&&!/^[0-9a-f]{8}$/i.test(customCode)){
+  el('coop-status').textContent='自定义房间码须为 8 位数字或 A–F。';return;
+ }
+ void coopAction('create',customCode?{customCode}:{});
+};
 function joinCoop(){
- void coopAction('join',{code:el('coop-code').value.trim().toUpperCase()});
+ const code=el('coop-code').value.trim().toUpperCase();
+ if(/^[0-9A-F]{8}$/.test(code))void coopAction('join',{code});
 }
 el('coop-join-button').onclick=joinCoop;
+el('coop-code').oninput=()=>{
+ const code=el('coop-code').value.trim();
+ el('coop-join-button').disabled=!/^[0-9a-f]{8}$/i.test(code);
+ el('coop-join-error').textContent=code&&!/^[0-9a-f]+$/i.test(code)?'房间码只包含数字和 A–F。':'';
+};
+el('coop-copy').onclick=async()=>{
+ const input=el('coop-code-display');
+ const code=input.value;
+ try{
+  if(!navigator.clipboard)throw Error();
+  await navigator.clipboard.writeText(code);
+  el('coop-copy').textContent='已复制';
+  setTimeout(()=>{el('coop-copy').textContent='复制'},1500);
+ }catch{
+  input.focus();input.select();
+  el('coop-status').textContent='房间码已选中，请手动复制。';
+ }
+};
 el('coop-start').onclick=()=>{
  if(coopBusy||!coopRoom?.canStart)return;
  const index=(coopRoom.state?.stage??-1)+1;
