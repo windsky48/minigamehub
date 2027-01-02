@@ -4,6 +4,14 @@ MiniGameHub 是一个用 Next.js App Router、TypeScript 和 Tailwind CSS 构建
 
 ## 新增游戏只需两步
 
+### 用 WorkBuddy 一句话制作并接入
+
+推荐同学用 **腾讯 WorkBuddy**。把项目仓库克隆或下载到本地，再在 WorkBuddy 中打开整个 MiniGameHub 文件夹。仓库已带上 [游戏接入 Skill](skills/minigamehub-add-game/SKILL.md)，直接把下面这句话发给 WorkBuddy 即可。把玩法和署名换成自己的内容。
+
+> 读取并遵循 `skills/minigamehub-add-game/SKILL.md`。帮我做一个手机上也能玩的躲陨石小游戏，署名「小林」。直接在当前 MiniGameHub 项目里完成游戏、封面、注册和本地验证，最后给我试玩地址和改动清单。
+
+如果你的 WorkBuddy 版本支持导入 Skill，也可以导入整个 `skills/minigamehub-add-game/` 文件夹。已有 HTML 游戏时，把游戏文件夹放进工作区，并在提示词里给出路径。构建需要本机安装 Node.js 和 npm。
+
 ### 1. 放入游戏文件
 
 以 `tap-stars` 为例，在 `public/games/` 下新建同名目录。目录名使用唯一的英文小写字母、数字和短横线组合。
