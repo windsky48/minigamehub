@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="电脑端小白教程：用腾讯 WorkBuddy 制作小游戏、本地试玩，并通过 GitHub 向 MiniGameHub 投稿。">
+  <title>电脑端小白教程：用 WorkBuddy 给 MiniGameHub 投稿</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+      color: #17263b;
+      background: #eef3fa;
+      line-height: 1.7;
+    }
+    body { margin: 0; }
+    main { max-width: 52rem; margin: auto; padding: 2.5rem 1rem 3rem; }
+    h1 { font-size: clamp(1.9rem, 6vw, 3.1rem); line-height: 1.15; margin: .5rem 0; }
+    h2 { line-height: 1.25; margin: 0 0 .75rem; border-bottom: 2px solid #ccd7e8; padding-bottom: .35rem; }
+    h3 { font-size: 1.05rem; margin: 1.2rem 0 .3rem; color: #1745a1; }
+    a { color: #1745a1; }
+    a:focus-visible, button:focus-visible, textarea:focus-visible {
+      outline: 3px solid #245cbe;
+      outline-offset: 3px;
+    }
+    section {
+      background: white;
+      border: 1px solid #ccd7e8;
+      border-radius: 1rem;
+      padding: clamp(1rem, 4vw, 1.6rem);
+      margin-top: 1rem;
+    }
+    ol, ul { padding-left: 1.4rem; }
+    li + li { margin-top: .35rem; }
+    code { overflow-wrap: anywhere; background: #f0f4fc; padding: .1em .3em; border-radius: .25rem; }
+    textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: .8rem;
+      border: 1px solid #7e90ad;
+      border-radius: .5rem;
+      background: #f5f8fe;
+      color: inherit;
+      font: inherit;
+      resize: vertical;
+    }
+    button {
+      margin-top: .6rem;
+      padding: .5rem .9rem;
+      border: 0;
+      border-radius: .5rem;
+      background: #1745a1;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+    [role="status"] { margin-inline-start: .6rem; }
+    .note {
+      background: #fff8e6;
+      border-left: 4px solid #e6a817;
+      padding: .6rem 1rem;
+      margin: .8rem 0;
+      border-radius: 0 .5rem .5rem 0;
+      font-size: .95rem;
+    }
+    .note strong { color: #8a5a00; }
+    .alt {
+      background: #eaf6ff;
+      border-left: 4px solid #1e6fd9;
+      padding: .6rem 1rem;
+      margin: .8rem 0;
+      border-radius: 0 .5rem .5rem 0;
+      font-size: .95rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>电脑端小白教程：用 WorkBuddy 给 MiniGameHub 投稿</h1>
+      <p>这篇教程专门写给在<strong>电脑（Windows / Mac）</strong>上操作的新手。每一步都掰开了揉碎了讲，就算你从来没碰过命令行、没用过 GitHub，跟着做也能把游戏做出来、玩起来、交上去。</p>
+    </header>
+
+    <section>
+      <h2>第一步：安装三个必备软件</h2>
+      <p>就像做饭要先有锅碗瓢盆，做游戏也要先装几个工具。下面三个软件，一个都不能少：</p>
+      <ol>
+        <li><strong>WorkBuddy</strong>：腾讯出的 AI 助手，你用一句话，它就帮你写游戏、改代码。去 <a href="https://workbuddy.tencent.com" target="_blank" rel="noopener">WorkBuddy 官网</a> 下载电脑版并安装，装好打开登录。</li>
+        <li><strong>Git</strong>：把代码传到 GitHub 的工具。去 <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">git-scm.com</a> 下载，一路点“下一步”装完。装完打开终端（Windows 叫“命令提示符”或 PowerShell，Mac 叫“终端”），输入 <code>git --version</code> 回车，看到版本号就说明装好了。</li>
+        <li><strong>Node.js</strong>：运行这个项目的工具。去 <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org</a> 下载，推荐 <strong>Node.js 24</strong>（官网只有更新版本就装最新的），安装时勾选“自动安装 npm”。装完在终端输入 <code>node -v</code> 和 <code>npm -v</code>，都能显示版本号就对了。</li>
+      </ol>
+      <div class="note">
+        <strong>💡 小提示：</strong> 装完 Git 或 Node.js 后，终端提示“不是内部或外部命令”，别慌——关掉终端重新打开一次，让系统重新读取环境变量就好了。Mac 用户如果提示权限问题，在命令前加 <code>sudo</code> 再试。
+      </div>
+    </section>
+
+    <section>
+      <h2>第二步：把 MiniGameHub 项目弄到电脑上</h2>
+      <p>项目在 GitHub 上，两种拿法，看你想不想投稿：</p>
+      <h3>情况 A：只想先试试玩（下载 ZIP）</h3>
+      <ol>
+        <li>打开 <a href="https://github.com/windsky48/minigamehub" target="_blank" rel="noopener">MiniGameHub 的 GitHub 仓库</a>。</li>
+        <li>点页面右上角绿色的 <strong>Code</strong> 按钮 → <strong>Download ZIP</strong>。</li>
+        <li>下载完右键解压到任意文件夹（比如桌面）。解压后能看到 <code>package.json</code>、<code>public</code>、<code>skills</code> 这些文件和文件夹。</li>
+      </ol>
+      <h3>情况 B：准备投稿（用 Git 克隆）</h3>
+      <ol>
+        <li>在电脑上新建一个空文件夹，比如 <code>D:\projects</code>（Windows）或 <code>~/projects</code>（Mac）。</li>
+        <li>在这个文件夹里打开终端：<br>
+          <strong>Windows</strong>：在文件夹地址栏输入 <code>cmd</code> 回车；<br>
+          <strong>Mac</strong>：右键文件夹 → 服务 → 新建位于文件夹位置的终端标签页。</li>
+        <li>输入下面这行命令并回车：
+          <pre><code>git clone https://github.com/windsky48/minigamehub.git</code></pre>
+        </li>
+        <li>等它跑完，文件夹里会多出一个 <code>minigamehub</code> 文件夹，这就是你的项目目录。</li>
+      </ol>
+      <div class="note">
+        <strong>💡 小提示：</strong> 用 Git 克隆会保留分支和远程仓库信息，以后投稿开 PR 方便很多。只想试玩的话 ZIP 解压完全够用。
+      </div>
+      <div class="alt">
+        <strong>📁 解压后找不到文件？</strong> ZIP 解压后可能多套一层文件夹（比如 <code>minigamehub-main</code>）。打开它，确认里面直接能看到 <code>package.json</code> 就对了。
+      </div>
+    </section>
+
+    <section>
+      <h2>第三步：在 WorkBuddy 里打开项目</h2>
+      <ol>
+        <li>打开 WorkBuddy 电脑版。</li>
+        <li>选择“打开文件夹”或类似入口，选中刚才解压/克隆出来的 <code>minigamehub</code> 文件夹。</li>
+        <li>打开后，在 WorkBuddy 的文件列表里应该能看到根目录下有 <code>package.json</code>、<code>public/</code> 和 <code>skills/</code>。看到这几个就说明打开对了。</li>
+      </ol>
+      <div class="note">
+        <strong>⚠️ 注意：</strong> 一定要打开整个 <code>minigamehub</code> 文件夹，不要只打开里面的某个子文件夹。不然 WorkBuddy 找不到项目配置，后面会出错。
+      </div>
+    </section>
+
+    <section>
+      <h2>第四步：发一句话，让 WorkBuddy 帮你做游戏</h2>
+      <p>这一步最爽——用大白话告诉它想做什么游戏，它就把游戏、封面、注册和本地验证全搞定。</p>
+      <p><label for="build-prompt">把下面的示例复制到 WorkBuddy 对话框，把玩法和署名改成你自己的，然后发送：</label></p>
+      <textarea id="build-prompt" rows="5" readonly>读取并遵循 skills/minigamehub-add-game/SKILL.md。帮我做一个电脑上能玩的躲陨石小游戏，署名「小林」。直接在当前 MiniGameHub 项目里完成游戏、封面、注册和本地验证，最后给我试玩地址和改动清单。</textarea>
+      <button type="button" data-copy="build-prompt">复制制作提示词</button><span role="status"></span>
+      <div class="alt">
+        <strong>🎮 想换个玩法？</strong> 把“躲陨石小游戏”换成“贪吃蛇”“打砖块”“翻牌配对”等。署名换成你自己的昵称。其他不用动，WorkBuddy 会自己读技能文档按规矩办事。
+      </div>
+      <div class="note">
+        <strong>🧩 已经有现成的 HTML 游戏？</strong> 把游戏文件夹放进 <code>minigamehub</code> 工作区，在提示词里写上路径（比如 <code>public/games/my-game/index.html</code>），并说明“保留原有玩法，署名改成 XXX”。WorkBuddy 会帮你适配和注册。
+      </div>
+      <p>发送后 WorkBuddy 会开始干活。你可以在对话里看到它读了哪些文件、改了哪些地方。等它说完成，会给你本地试玩地址和改动清单。</p>
+      <div class="note">
+        <strong>⏳ 如果它卡住或报错：</strong> 把报错信息复制给它，说“这个报错帮我看看怎么修”。绝大多数情况它都能自己解决。
+      </div>
+    </section>
+
+    <section>
+      <h2>第五步：打开地址，在电脑上试玩</h2>
+      <p>WorkBuddy 干完活会给一个本地地址，默认是 <code>http://127.0.0.1:4173</code>，以它实际输出的为准。用电脑浏览器打开这个地址。</p>
+      <h3>如果打不开怎么办？</h3>
+      <ul>
+        <li><strong>地址连不上：</strong> 预览服务可能停了。回到 WorkBuddy，说“帮我在项目根目录重新启动预览服务”。</li>
+        <li><strong>页面显示 404：</strong> 确认打开的是 WorkBuddy 给的完整地址，不要自己改端口号。</li>
+        <li><strong>端口被占用：</strong> 告诉 WorkBuddy“4173 端口被占了，换一个端口启动”，它会自动换。</li>
+      </ul>
+      <h3>电脑端试玩检查这些：</h3>
+      <ul>
+        <li>从首页找到你的游戏，点进去，核对<strong>标题、封面、署名</strong>对不对。</li>
+        <li>用<strong>键盘和鼠标</strong>玩一局，检查结算画面、重新开始、全屏按钮都正常。</li>
+        <li>看看 WorkBuddy 给的改动清单：普通游戏改动主要在 <code>public/games/&lt;slug&gt;/</code>（你的游戏文件夹）和 <code>src/data/games.ts</code>（注册游戏的地方）。</li>
+      </ul>
+      <div class="note">
+        <strong>😕 玩起来不对劲？</strong> 直接在 WorkBuddy 里说“试玩发现 XXX 有问题，帮我修一下”，描述越具体越好（比如“按方向键没反应”“结算后点重开没反应”）。
+      </div>
+    </section>
+
+    <section>
+      <h2>第六步：推送分支，提交给维护者</h2>
+      <p>试玩满意后就可以交上去。先<strong>登录 GitHub</strong>（没账号去 <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> 免费注册）。</p>
+      <p><label for="submit-prompt">把下面这句话复制给 WorkBuddy，把 <code>&lt;slug&gt;</code> 换成你游戏的短名（WorkBuddy 之前会告诉你）：</label></p>
+      <textarea id="submit-prompt" rows="5" readonly>继续使用 skills/minigamehub-add-game/SKILL.md。请把刚验收的游戏放到 game/&lt;slug&gt; 贡献分支，只提交这款游戏和注册项。推送到我有写权限的仓库，需要时用我的 fork，然后向 windsky48/minigamehub 的 main 开 PR。写明玩法、操作和实测结果，最后给我分支名和 PR 链接。</textarea>
+      <button type="button" data-copy="submit-prompt">复制投稿提示词</button><span role="status"></span>
+      <div class="alt">
+        <strong>📌 名词解释（小白版）：</strong><br>
+        <strong>Fork</strong>：你账号下的仓库副本。没有直接推送权限时，WorkBuddy 会先 Fork 到你名下再推。<br>
+        <strong>PR（Pull Request）</strong>：向维护者发起的“合并请求”，相当于说“我改好了，请审核并合并”。<br>
+        <strong>分支（branch）</strong>：代码的平行版本，不影响主分支。WorkBuddy 会建 <code>game/&lt;slug&gt;</code> 分支，只放你这一个游戏的改动。
+      </div>
+      <h3>可能遇到的情况：</h3>
+      <ul>
+        <li><strong>WorkBuddy 说没有推送权限：</strong> 它会自动走 Fork 流程。按提示在浏览器登录 GitHub 授权就行。</li>
+        <li><strong>提示需要 GitHub 登录：</strong> 按指引在浏览器登录授权，回到 WorkBuddy 让它继续。</li>
+        <li><strong>PR 开好了：</strong> WorkBuddy 会给分支名和 PR 链接，打开链接就能在 GitHub 上看到提交。</li>
+        <li><strong>维护者提了修改意见：</strong> 把意见复制给 WorkBuddy，说“按这个意见改一下”，它会改完再推，PR 自动更新。</li>
+      </ul>
+      <div class="note">
+        <strong>✅ 恭喜你！</strong> 走到这里，你已经完成了电脑端从做游戏到提交投稿的全流程。
+      </div>
+    </section>
+
+    <section>
+      <h2>电脑端常见问题速查</h2>
+      <ul>
+        <li><strong>终端命令找不到？</strong> 关掉终端重开；还不行就重装软件，安装时勾选“添加到 PATH”。</li>
+        <li><strong>WorkBuddy 读不到 SKILL.md？</strong> 确认打开的是整个 <code>minigamehub</code> 文件夹，且 <code>skills/minigamehub-add-game/SKILL.md</code> 存在。</li>
+        <li><strong>试玩地址打不开？</strong> 让 WorkBuddy 重启预览服务；检查端口是否被占。</li>
+        <li><strong>键盘操作没反应？</strong> 告诉 WorkBuddy“键盘按键没响应”，它会检查事件监听。</li>
+        <li><strong>GitHub 推送失败？</strong> 检查网络；确认已登录 GitHub；让 WorkBuddy 改用 Fork 流程。</li>
+        <li><strong>PR 显示冲突？</strong> 把冲突信息复制给 WorkBuddy，说“帮我解决冲突”。</li>
+        <li><strong>Mac 提示“无法打开，因为来自身份不明的开发者”？</strong> 去“系统设置 → 隐私与安全性”里点“仍要打开”。</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const prompt = document.getElementById(button.dataset.copy);
+        const status = button.nextElementSibling;
+        try {
+          await navigator.clipboard.writeText(prompt.value);
+          status.textContent = "已复制";
+        } catch {
+          prompt.focus();
+          prompt.select();
+          status.textContent = "已选中提示词，请手动复制。";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

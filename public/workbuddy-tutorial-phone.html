@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="手机端小白教程：用腾讯 WorkBuddy 制作小游戏、本地试玩，并通过 GitHub 向 MiniGameHub 投稿。">
+  <title>手机端小白教程：用 WorkBuddy 给 MiniGameHub 投稿</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+      color: #17263b;
+      background: #eef3fa;
+      line-height: 1.7;
+    }
+    body { margin: 0; }
+    main { max-width: 48rem; margin: auto; padding: 1.5rem 1rem 2.5rem; }
+    h1 { font-size: clamp(1.6rem, 7vw, 2.6rem); line-height: 1.15; margin: .5rem 0; }
+    h2 { line-height: 1.25; margin: 0 0 .75rem; border-bottom: 2px solid #ccd7e8; padding-bottom: .35rem; }
+    h3 { font-size: 1.05rem; margin: 1.2rem 0 .3rem; color: #1745a1; }
+    a { color: #1745a1; }
+    a:focus-visible, button:focus-visible, textarea:focus-visible {
+      outline: 3px solid #245cbe;
+      outline-offset: 3px;
+    }
+    section {
+      background: white;
+      border: 1px solid #ccd7e8;
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+    ol, ul { padding-left: 1.3rem; }
+    li + li { margin-top: .4rem; }
+    code { overflow-wrap: anywhere; background: #f0f4fc; padding: .1em .3em; border-radius: .25rem; }
+    textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      padding: .8rem;
+      border: 1px solid #7e90ad;
+      border-radius: .5rem;
+      background: #f5f8fe;
+      color: inherit;
+      font: inherit;
+      resize: vertical;
+      font-size: 16px;
+    }
+    button {
+      margin-top: .6rem;
+      padding: .6rem 1rem;
+      border: 0;
+      border-radius: .5rem;
+      background: #1745a1;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+      width: 100%;
+      font-size: 1rem;
+    }
+    [role="status"] { display: block; margin-top: .4rem; font-size: .9rem; }
+    .note {
+      background: #fff8e6;
+      border-left: 4px solid #e6a817;
+      padding: .6rem .8rem;
+      margin: .8rem 0;
+      border-radius: 0 .5rem .5rem 0;
+      font-size: .95rem;
+    }
+    .note strong { color: #8a5a00; }
+    .alt {
+      background: #eaf6ff;
+      border-left: 4px solid #1e6fd9;
+      padding: .6rem .8rem;
+      margin: .8rem 0;
+      border-radius: 0 .5rem .5rem 0;
+      font-size: .95rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>手机端小白教程：用 WorkBuddy 给 MiniGameHub 投稿</h1>
+      <p>这篇教程专门写给<strong>只用手机</strong>的新手。你没看错——手机也能做游戏、试玩、投稿。每一步都讲清楚，跟着点就行。</p>
+    </header>
+
+    <section>
+      <h2>先搞清楚：手机上能做什么、不能做什么</h2>
+      <ul>
+        <li><strong>能做：</strong> 用手机版 WorkBuddy 发提示词让它写游戏、用手机浏览器试玩、用 GitHub 手机网页开 PR。</li>
+        <li><strong>不太方便：</strong> 在手机上敲终端命令、管理本地文件夹。所以如果条件允许，<strong>强烈建议</strong>先按“电脑端教程”在电脑上完成项目准备；手机端更适合“已经有项目、只想发提示词和试玩投稿”的场景。</li>
+      </ul>
+      <div class="note">
+        <strong>💡 一句话建议：</strong> 手机端教程假设你<strong>已经有一个可用的 MiniGameHub 项目</strong>（比如电脑上克隆好了，同步到了手机，或者用的是云端工作区）。如果你连项目都还没有，先用电脑端教程把第二步做完再回来。
+      </div>
+    </section>
+
+    <section>
+      <h2>第一步：在手机上装好 WorkBuddy</h2>
+      <ol>
+        <li>打开手机应用商店（App Store / 华为应用市场 / 小米应用商店等），搜索 <strong>WorkBuddy</strong>，下载安装。</li>
+        <li>打开 WorkBuddy，登录你的账号。</li>
+        <li>如果 WorkBuddy 支持“打开文件夹”或“工作区”，找到你同步过来的 <code>minigamehub</code> 项目文件夹并打开。如果手机版只支持对话、不支持打开本地文件夹，那就用它连接一个<strong>云端工作区</strong>（WorkBuddy 里通常有“云端项目”入口），把项目放进去。</li>
+      </ol>
+      <div class="note">
+        <strong>⚠️ 注意：</strong> 手机版 WorkBuddy 的功能可能和电脑版略有不同。如果找不到“打开文件夹”，就在对话里直接说“我想在当前 MiniGameHub 项目里做游戏”，它会引导你。
+      </div>
+    </section>
+
+    <section>
+      <h2>第二步：发一句话，让 WorkBuddy 帮你做游戏</h2>
+      <p>和电脑端一样，用大白话告诉它想做什么游戏。</p>
+      <p><label for="build-prompt">把下面的示例复制到 WorkBuddy 对话框，把玩法和署名改成你自己的，然后发送：</label></p>
+      <textarea id="build-prompt" rows="5" readonly>读取并遵循 skills/minigamehub-add-game/SKILL.md。帮我做一个手机上也能玩的躲陨石小游戏，署名「小林」。直接在当前 MiniGameHub 项目里完成游戏、封面、注册和本地验证，最后给我试玩地址和改动清单。</textarea>
+      <button type="button" data-copy="build-prompt">复制制作提示词</button><span role="status"></span>
+      <div class="alt">
+        <strong>🎮 想换个玩法？</strong> 把“躲陨石小游戏”换成“贪吃蛇”“打砖块”“翻牌配对”等。署名换成你自己的昵称。其他不用动。
+      </div>
+      <div class="note">
+        <strong>🧩 已经有现成的 HTML 游戏？</strong> 在提示词里写上游戏路径（比如 <code>public/games/my-game/index.html</code>），并说明“保留原有玩法，署名改成 XXX”。WorkBuddy 会帮你适配和注册。
+      </div>
+      <p>发送后 WorkBuddy 会开始干活。手机上你可以看到它读了哪些文件、改了哪些地方。等它说完成，会给你本地试玩地址和改动清单。</p>
+      <div class="note">
+        <strong>⏳ 如果它卡住或报错：</strong> 把报错信息复制给它，说“这个报错帮我看看怎么修”。手机上复制报错可能不太方便，可以截图发给它。
+      </div>
+    </section>
+
+    <section>
+      <h2>第三步：用手机浏览器试玩</h2>
+      <p>WorkBuddy 干完活会给一个本地地址，默认是 <code>http://127.0.0.1:4173</code>，以它实际输出的为准。</p>
+      <div class="note">
+        <strong>⚠️ 手机上的特殊情况：</strong> <code>127.0.0.1</code> 是“本机地址”。如果 WorkBuddy 跑在云端工作区，它给你的地址可能是<strong>公网地址或局域网地址</strong>，直接用手机浏览器打开就行。如果给的是 <code>127.0.0.1</code> 且打不开，说明服务跑在另一台设备上——让 WorkBuddy 给你一个手机能访问的地址（比如“给我一个局域网可访问的预览地址”）。
+      </div>
+      <h3>如果打不开怎么办？</h3>
+      <ul>
+        <li><strong>地址连不上：</strong> 回到 WorkBuddy，说“帮我在项目根目录重新启动预览服务”。</li>
+        <li><strong>页面显示 404：</strong> 确认打开的是 WorkBuddy 给的完整地址，不要自己改端口号。</li>
+        <li><strong>端口被占用：</strong> 告诉 WorkBuddy“4173 端口被占了，换一个端口启动”。</li>
+        <li><strong>手机和电脑不在同一网络：</strong> 让 WorkBuddy 绑定 <code>0.0.0.0</code> 并给你电脑的局域网 IP 地址，手机连同一个 Wi-Fi 后访问。</li>
+      </ul>
+      <h3>手机端试玩检查这些：</h3>
+      <ul>
+        <li>从首页找到你的游戏，点进去，核对<strong>标题、封面、署名</strong>对不对。</li>
+        <li>用<strong>手指触控</strong>玩一局，检查按钮好不好按、结算画面、重新开始、全屏都正常。</li>
+        <li>横屏、竖屏都试一下，看布局有没有错乱。</li>
+        <li>看看 WorkBuddy 给的改动清单：普通游戏改动主要在 <code>public/games/&lt;slug&gt;/</code> 和 <code>src/data/games.ts</code>。</li>
+      </ul>
+      <div class="note">
+        <strong>😕 玩起来不对劲？</strong> 直接在 WorkBuddy 里说“手机试玩发现 XXX 有问题，帮我修一下”，比如“按钮太小点不到”“触控滑动没反应”“横屏时画面被裁切”。
+      </div>
+    </section>
+
+    <section>
+      <h2>第四步：用手机推送分支、提交给维护者</h2>
+      <p>试玩满意后就可以交上去。先<strong>在手机浏览器登录 GitHub</strong>（没账号去 <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> 免费注册，手机网页也能注册）。</p>
+      <p><label for="submit-prompt">把下面这句话复制给 WorkBuddy，把 <code>&lt;slug&gt;</code> 换成你游戏的短名（WorkBuddy 之前会告诉你）：</label></p>
+      <textarea id="submit-prompt" rows="5" readonly>继续使用 skills/minigamehub-add-game/SKILL.md。请把刚验收的游戏放到 game/&lt;slug&gt; 贡献分支，只提交这款游戏和注册项。推送到我有写权限的仓库，需要时用我的 fork，然后向 windsky48/minigamehub 的 main 开 PR。写明玩法、操作和实测结果，最后给我分支名和 PR 链接。</textarea>
+      <button type="button" data-copy="submit-prompt">复制投稿提示词</button><span role="status"></span>
+      <div class="alt">
+        <strong>📌 名词解释（小白版）：</strong><br>
+        <strong>Fork</strong>：你账号下的仓库副本。没有直接推送权限时，WorkBuddy 会先 Fork 到你名下再推。<br>
+        <strong>PR（Pull Request）</strong>：向维护者发起的“合并请求”，相当于说“我改好了，请审核并合并”。<br>
+        <strong>分支（branch）</strong>：代码的平行版本，不影响主分支。
+      </div>
+      <h3>可能遇到的情况：</h3>
+      <ul>
+        <li><strong>WorkBuddy 说没有推送权限：</strong> 它会自动走 Fork 流程。按提示在手机浏览器登录 GitHub 授权就行。</li>
+        <li><strong>提示需要 GitHub 登录：</strong> 按指引在手机浏览器登录授权，回到 WorkBuddy 让它继续。</li>
+        <li><strong>PR 开好了：</strong> WorkBuddy 会给分支名和 PR 链接。用手机浏览器打开链接就能看到提交。</li>
+        <li><strong>维护者提了修改意见：</strong> 把意见复制给 WorkBuddy，说“按这个意见改一下”，它会改完再推，PR 自动更新。</li>
+        <li><strong>手机上操作 GitHub 网页不方便：</strong> 可以下载 GitHub 手机 App，登录后查看 PR 和评论更方便。</li>
+      </ul>
+      <div class="note">
+        <strong>✅ 恭喜你！</strong> 走到这里，你已经用手机完成了从做游戏到提交投稿的全流程。
+      </div>
+    </section>
+
+    <section>
+      <h2>手机端常见问题速查</h2>
+      <ul>
+        <li><strong>WorkBuddy 手机版找不到“打开文件夹”？</strong> 用“云端工作区”或直接在对话里说“在当前项目里做游戏”，让它引导你。</li>
+        <li><strong>试玩地址是 127.0.0.1 打不开？</strong> 让 WorkBuddy 给一个手机能访问的局域网或公网地址。</li>
+        <li><strong>手机和电脑不在同一 Wi-Fi？</strong> 连同一个 Wi-Fi，或让 WorkBuddy 用公网隧道（如 ngrok）给你地址。</li>
+        <li><strong>触控没反应？</strong> 告诉 WorkBuddy“手机上触控没反应”，它会加触控支持。</li>
+        <li><strong>按钮太小？</strong> 说“手机上的按钮太小，帮我调大一点”。</li>
+        <li><strong>横屏画面错乱？</strong> 说“横屏时布局错乱，帮我适配”。</li>
+        <li><strong>GitHub 推送失败？</strong> 检查手机网络；确认已登录 GitHub；让 WorkBuddy 改用 Fork 流程。</li>
+        <li><strong>PR 显示冲突？</strong> 把冲突信息截图或复制给 WorkBuddy，说“帮我解决冲突”。</li>
+        <li><strong>手机上复制提示词不方便？</strong> 点上面的“复制”按钮，然后长按对话框粘贴；如果复制失败，按钮会提示“已选中提示词，请手动复制”。</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const prompt = document.getElementById(button.dataset.copy);
+        const status = button.nextElementSibling;
+        try {
+          await navigator.clipboard.writeText(prompt.value);
+          status.textContent = "已复制";
+        } catch {
+          prompt.focus();
+          prompt.select();
+          status.textContent = "已选中提示词，请手动复制。";
+        }
+      });
+    }
+  </script>
+</body>
+</html>

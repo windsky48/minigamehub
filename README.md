@@ -6,6 +6,8 @@ MiniGameHub 是一个用 Next.js App Router、TypeScript 和 Tailwind CSS 构建
 
 ### 用 WorkBuddy 一句话制作并接入
 
+第一次投稿可以打开 [WorkBuddy 电脑版教程](public/workbuddy-tutorial-computer.html) 或 [手机版教程](public/workbuddy-tutorial-phone.html)。部署后，站点路径分别为 `/workbuddy-tutorial-computer.html` 和 `/workbuddy-tutorial-phone.html`。
+
 推荐同学用 **腾讯 WorkBuddy**。把项目仓库克隆或下载到本地，再在 WorkBuddy 中打开整个 MiniGameHub 文件夹。仓库已带上 [游戏接入 Skill](skills/minigamehub-add-game/SKILL.md)，直接把下面这句话发给 WorkBuddy 即可。把玩法和署名换成自己的内容。
 
 > 读取并遵循 `skills/minigamehub-add-game/SKILL.md`。帮我做一个手机上也能玩的躲陨石小游戏，署名「小林」。直接在当前 MiniGameHub 项目里完成游戏、封面、注册和本地验证，最后给我试玩地址和改动清单。
