@@ -10,6 +10,8 @@ MiniGameHub 是一个用 Next.js App Router、TypeScript 和 Tailwind CSS 构建
 
 > 读取并遵循 `skills/minigamehub-add-game/SKILL.md`。帮我做一个手机上也能玩的躲陨石小游戏，署名「小林」。直接在当前 MiniGameHub 项目里完成游戏、封面、注册和本地验证，最后给我试玩地址和改动清单。
 
+想让维护者审核时，在提示词末尾加上「验收后请建贡献分支、提交并推送到我有写权限的仓库。需要时用我的 fork，向 MiniGameHub 的 `main` 开 PR，最后给我 PR 链接。」推送和开 PR 需要登录 GitHub。
+
 如果你的 WorkBuddy 版本支持导入 Skill，也可以导入整个 `skills/minigamehub-add-game/` 文件夹。已有 HTML 游戏时，把游戏文件夹放进工作区，并在提示词里给出路径。构建需要本机安装 Node.js 和 npm。
 
 ### 1. 放入游戏文件
